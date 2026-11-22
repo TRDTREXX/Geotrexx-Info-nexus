@@ -1,24 +1,12 @@
-export function GET() {
-  const robots = `# GEOTREXX Media Group - Production robots.txt
-User-agent: *
-Allow: /
-Disallow: /api/
-Disallow: /studio/
+import type { MetadataRoute } from 'next';
 
-# Search Crawlers & Google AdSense Indexing
-User-agent: Googlebot
-Allow: /
-User-agent: Googlebot-News
-Allow: /
-User-agent: Mediapartners-Google
-Allow: /
-
-# Canonical XML Sitemap
-Sitemap: https://www.geotrexx.com/sitemap.xml
-`;
-
-  return new Response(robots, {
-    status: 200,
-    headers: { 'Content-Type': 'text/plain' },
-  });
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: {
+      userAgent: '*',
+      allow: '/',
+      disallow: ['/studio', '/studio/', '/api/'],
+    },
+    sitemap: 'https://www.geotrexx.com/sitemap.xml',
+  };
 }
