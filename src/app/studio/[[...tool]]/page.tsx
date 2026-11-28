@@ -1,8 +1,7 @@
-import { NextStudio } from 'next-sanity/studio';
 import type { Metadata } from 'next';
-import config from '../../../../sanity.config';
+import StudioClient from './StudioClient';
 
-export const dynamic = 'force-static';
+export const dynamic = 'force-dynamic';
 
 export { viewport } from 'next-sanity/studio';
 
@@ -15,5 +14,5 @@ export const metadata: Metadata = {
 };
 
 export default function StudioPage() {
-  return <NextStudio config={config} />;
+  return <StudioClient />;
 }
