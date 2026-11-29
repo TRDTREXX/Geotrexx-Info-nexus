@@ -1,34 +1,45 @@
 import Link from 'next/link';
 import { client } from '@/sanity/lib/client';
 import { urlFor } from '@/sanity/lib/image';
+import MarketBar from '@/components/MarketBar';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-function toPlainText(blocks: any) {
+function toPlainText(blocks: any): string {
   if (!blocks) return '';
   if (typeof blocks === 'string') return blocks;
   if (Array.isArray(blocks)) {
     return blocks
       .map((block) => {
-        if (block._type !== 'block' || !block.children) return '';
-        return block.children.map((child: any) => child.text).join('');
+        if (!block || block._type !== 'block' || !Array.isArray(block.children)) return '';
+        return block.children.map((child: any) => String(child?.text || '')).join('');
       })
       .join(' ');
   }
   return '';
 }
 
-function toSlug(str: string) {
-  return str
+function toSlug(str: string): string {
+  return String(str || '')
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 }
 
+function safeImageUrl(source: any, width: number, height: number, quality = 80): string {
+  try {
+    if (!source?.asset?._ref && !source?.asset?._id && !source?.asset?.url) return '';
+    return urlFor(source).width(width).height(height).fit('crop').auto('format').quality(quality).url();
+  } catch (err) {
+    console.error('Sanity image URL error:', err);
+    return '';
+  }
+}
+
 function resolveExactDate(post: any): { iso: string; timestamp: number; formatted: string } {
-  const primaryCandidates = [post.publishedAt, post.publishDate, post.date, post._createdAt];
+  const primaryCandidates = [post?.publishedAt, post?.publishDate, post?.date, post?._createdAt];
   let bestMs = 0;
 
   for (const raw of primaryCandidates) {
@@ -41,7 +52,7 @@ function resolveExactDate(post: any): { iso: string; timestamp: number; formatte
     }
   }
 
-  if (bestMs === 0 && post._createdAt) {
+  if (bestMs === 0 && post?._createdAt) {
     const fallbackMs = Date.parse(post._createdAt);
     if (!Number.isNaN(fallbackMs)) bestMs = fallbackMs;
   }
@@ -97,10 +108,11 @@ const HOME_QUERY = `*[_type in ["article", "post"] && defined(slug.current) && d
 }`;
 
 function mapSanityDesk(article: any) {
-  const cat = (article.rawCategory || '').trim();
-  const subRaw = String(article.rawSubsection || '').trim();
+  const cat = String(article?.rawCategory || '').trim().toLowerCase();
+  const subRaw = String(article?.rawSubsection || '').trim();
   const subLower = subRaw.toLowerCase();
-  const title = (article.title || '').toLowerCase();
+  const safeTitle = String(article?.title || '').trim();
+  const titleLower = safeTitle.toLowerCase();
   const dateObj = resolveExactDate(article);
 
   let desk = 'ghana';
@@ -132,39 +144,44 @@ function mapSanityDesk(article: any) {
     deskLabel = 'Ghana';
     subLabel = subRaw ? subRaw.replace(/[-_]+/g, ' ') : 'National';
   } else {
-    if (['barca', 'barcelona', 'arsenal', 'liverpool', 'ucl', 'premier league', 'black stars', 'gfa', 'football'].some((k) => title.includes(k))) {
+    if (['barca', 'barcelona', 'arsenal', 'liverpool', 'ucl', 'premier league', 'black stars', 'gfa', 'football'].some((k) => titleLower.includes(k))) {
       desk = 'sports';
       deskLabel = 'TREXXfield';
-    } else if (['bank of ghana', 'cedi', 'inflation', 'imf', 'gprtu', 'fare', 'economy', 'market', 'ai ', 'software', 'telecom'].some((k) => title.includes(k))) {
+    } else if (['bank of ghana', 'cedi', 'inflation', 'imf', 'gprtu', 'fare', 'economy', 'market', 'ai ', 'software', 'telecom'].some((k) => titleLower.includes(k))) {
       desk = 'business';
       deskLabel = 'Business & Tech';
-    } else if (['parliament', 'speaker', 'bagbin', 'npp', 'ndc', 'election', 'delegate', 'minority', 'majority'].some((k) => title.includes(k))) {
+    } else if (['parliament', 'speaker', 'bagbin', 'npp', 'ndc', 'election', 'delegate', 'minority', 'majority'].some((k) => titleLower.includes(k))) {
       desk = 'politics';
       deskLabel = 'Politics';
-    } else if (['london', 'bronx', 'uk', 'usa', 'ecowas', 'nigeria', 'diaspora'].some((k) => title.includes(k))) {
+    } else if (['london', 'bronx', 'uk', 'usa', 'ecowas', 'nigeria', 'diaspora'].some((k) => titleLower.includes(k))) {
       desk = 'world';
       deskLabel = 'World';
     }
   }
 
+  const bodyText = toPlainText(article?.body).trim();
+  const summaryText = toPlainText(article?.summary).trim();
+
   return {
     ...article,
+    title: safeTitle,
     desk,
     deskLabel,
     subLabel,
     exactTimestamp: dateObj.timestamp,
     formattedDate: dateObj.formatted,
-    resolvedAuthorSlug: article.authorSlug || toSlug(article.authorName || 'Orpheus Grant-Essilfie'),
-    cleanSummary: toPlainText(article.summary).trim() || `${toPlainText(article.body).slice(0, 180)}...`,
-    leadImageUrl: urlFor(article.mainImage).width(900).height(560).fit('crop').auto('format').quality(80).url(),
-    thumbImageUrl: urlFor(article.mainImage).width(400).height(250).fit('crop').auto('format').quality(75).url(),
+    resolvedAuthorSlug: article?.authorSlug || toSlug(article?.authorName || 'Orpheus Grant-Essilfie'),
+    cleanSummary: summaryText || (bodyText ? `${bodyText.slice(0, 180)}...` : ''),
+    leadImageUrl: safeImageUrl(article?.mainImage, 900, 560, 80),
+    thumbImageUrl: safeImageUrl(article?.mainImage, 400, 250, 75),
   };
 }
 
 export default async function Home() {
   let rawPosts: any[] = [];
   try {
-    rawPosts = await client.fetch(HOME_QUERY, {}, { cache: 'no-store' });
+    const fetched = await client.fetch(HOME_QUERY, {}, { cache: 'no-store' });
+    rawPosts = Array.isArray(fetched) ? fetched : [];
   } catch (err) {
     console.error('Sanity fetch error:', err);
   }
@@ -173,11 +190,17 @@ export default async function Home() {
   const seenTitles = new Set<string>();
 
   const allUnique = rawPosts
-    .filter((a) => Boolean(a.mainImage?.asset) && (toPlainText(a.body).trim().length >= 80 || toPlainText(a.summary).trim().length >= 40))
+    .filter((a) => {
+      if (!a || !a._id || !a.slug || !a.title || !a.mainImage?.asset) return false;
+      const bodyLen = toPlainText(a.body).trim().length;
+      const summaryLen = toPlainText(a.summary).trim().length;
+      return bodyLen >= 80 || summaryLen >= 40;
+    })
     .map(mapSanityDesk)
+    .filter((item) => Boolean(item.title && item.slug && item.leadImageUrl && item.thumbImageUrl))
     .sort((a, b) => b.exactTimestamp - a.exactTimestamp)
     .filter((item) => {
-      const titleKey = item.title.toLowerCase().trim();
+      const titleKey = String(item.title || item._id).toLowerCase().trim();
       if (seenIds.has(item._id) || seenTitles.has(titleKey)) return false;
       seenIds.add(item._id);
       seenTitles.add(titleKey);
