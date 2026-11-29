@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { client } from '@/sanity/lib/client';
 import { urlFor } from '@/sanity/lib/image';
@@ -157,7 +156,8 @@ function mapSanityDesk(article: any) {
     formattedDate: dateObj.formatted,
     resolvedAuthorSlug: article.authorSlug || toSlug(article.authorName || 'Orpheus Grant-Essilfie'),
     cleanSummary: toPlainText(article.summary).trim() || `${toPlainText(article.body).slice(0, 180)}...`,
-    imageUrl: urlFor(article.mainImage).width(1200).height(750).fit('crop').auto('format').quality(85).url(),
+    leadImageUrl: urlFor(article.mainImage).width(900).height(560).fit('crop').auto('format').quality(80).url(),
+    thumbImageUrl: urlFor(article.mainImage).width(400).height(250).fit('crop').auto('format').quality(75).url(),
   };
 }
 
@@ -236,8 +236,14 @@ export default async function Home() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 mb-12">
         <div className="lg:col-span-8 flex flex-col lg:border-r lg:border-geotrexx-black lg:pr-10">
           <Link href={`/news/${leadArticle.slug}`} className="group block cursor-pointer no-underline">
-            <div className="relative w-full aspect-[16/10] mb-4 bg-white border border-geotrexx-black overflow-hidden">
-              <Image src={leadArticle.imageUrl} alt={leadArticle.title} fill className="object-cover object-top rounded-none" priority />
+            <div className="relative w-full aspect-[16/10] mb-4 bg-gray-100 border border-geotrexx-black overflow-hidden">
+              <img
+                src={leadArticle.leadImageUrl}
+                alt={leadArticle.title}
+                fetchPriority="high"
+                decoding="sync"
+                className="w-full h-full object-cover object-top block bg-gray-100"
+              />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -281,8 +287,13 @@ export default async function Home() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {relatedToLead.map((item) => (
                   <Link key={item._id} href={`/news/${item.slug}`} className="group flex flex-col no-underline">
-                    <div className="relative w-full aspect-[16/10] mb-2 border border-geotrexx-black overflow-hidden bg-white">
-                      <Image src={item.imageUrl} alt={item.title} fill className="object-cover object-top rounded-none" />
+                    <div className="relative w-full aspect-[16/10] mb-2 border border-geotrexx-black overflow-hidden bg-gray-100">
+                      <img
+                        src={item.thumbImageUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-top block"
+                      />
                     </div>
                     <span className="text-[10px] font-mono text-gray-600 mb-0.5">
                       {item.formattedDate}
@@ -306,8 +317,13 @@ export default async function Home() {
           <div className="flex flex-col divide-y divide-gray-300">
             {sidebarArticles.map((article) => (
               <Link key={article._id} href={`/news/${article.slug}`} className="py-3.5 group flex items-start gap-3.5 cursor-pointer no-underline">
-                <div className="relative w-24 h-16 shrink-0 border border-geotrexx-black overflow-hidden bg-white mt-0.5">
-                  <Image src={article.imageUrl} alt={article.title} fill className="object-cover object-top rounded-none" />
+                <div className="relative w-24 h-16 shrink-0 border border-geotrexx-black overflow-hidden bg-gray-100 mt-0.5">
+                  <img
+                    src={article.thumbImageUrl}
+                    alt={article.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-top block"
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">
@@ -344,8 +360,13 @@ export default async function Home() {
               </div>
 
               <Link href={`/news/${ghanaLead.slug}`} className="group block no-underline bg-white border border-geotrexx-black border-l-4 border-l-geotrexx-black mb-5">
-                <div className="relative w-full aspect-[16/10] border-b border-geotrexx-black overflow-hidden bg-white">
-                  <Image src={ghanaLead.imageUrl} alt={ghanaLead.title} fill className="object-cover object-top rounded-none" />
+                <div className="relative w-full aspect-[16/10] border-b border-geotrexx-black overflow-hidden bg-gray-100">
+                  <img
+                    src={ghanaLead.leadImageUrl}
+                    alt={ghanaLead.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-top block"
+                  />
                 </div>
                 <div className="p-5">
                   <div className="flex items-center justify-between mb-1">
@@ -368,8 +389,13 @@ export default async function Home() {
               <div className="divide-y divide-gray-300 border-t border-geotrexx-black">
                 {ghanaStories.map((item) => (
                   <Link key={item._id} href={`/news/${item.slug}`} className="py-3.5 group flex items-start gap-4 no-underline">
-                    <div className="relative w-28 h-20 shrink-0 border border-geotrexx-black overflow-hidden bg-white">
-                      <Image src={item.imageUrl} alt={item.title} fill className="object-cover object-top rounded-none" />
+                    <div className="relative w-28 h-20 shrink-0 border border-geotrexx-black overflow-hidden bg-gray-100">
+                      <img
+                        src={item.thumbImageUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-top block"
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between mb-1">
@@ -404,8 +430,13 @@ export default async function Home() {
               </div>
 
               <Link href={`/news/${worldLead.slug}`} className="group block no-underline bg-white border border-geotrexx-black border-l-4 border-l-geotrexx-crimson mb-5">
-                <div className="relative w-full aspect-[16/10] border-b border-geotrexx-black overflow-hidden bg-white">
-                  <Image src={worldLead.imageUrl} alt={worldLead.title} fill className="object-cover object-top rounded-none" />
+                <div className="relative w-full aspect-[16/10] border-b border-geotrexx-black overflow-hidden bg-gray-100">
+                  <img
+                    src={worldLead.leadImageUrl}
+                    alt={worldLead.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-top block"
+                  />
                 </div>
                 <div className="p-5">
                   <div className="flex items-center justify-between mb-1">
@@ -428,8 +459,13 @@ export default async function Home() {
               <div className="divide-y divide-gray-300 border-t border-geotrexx-black">
                 {worldStories.map((item) => (
                   <Link key={item._id} href={`/news/${item.slug}`} className="py-3.5 group flex items-start gap-4 no-underline">
-                    <div className="relative w-28 h-20 shrink-0 border border-geotrexx-black overflow-hidden bg-white">
-                      <Image src={item.imageUrl} alt={item.title} fill className="object-cover object-top rounded-none" />
+                    <div className="relative w-28 h-20 shrink-0 border border-geotrexx-black overflow-hidden bg-gray-100">
+                      <img
+                        src={item.thumbImageUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-top block"
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between mb-1">
@@ -466,8 +502,13 @@ export default async function Home() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {trexxfieldBriefs.map((item) => (
               <Link key={item._id} href={`/news/${item.slug}`} className="group flex flex-col no-underline border-b border-geotrexx-black pb-4 sm:border-b-0 sm:pb-0">
-                <div className="relative w-full aspect-[16/10] mb-2.5 border border-geotrexx-black overflow-hidden bg-white">
-                  <Image src={item.imageUrl} alt={item.title} fill className="object-cover object-top rounded-none" />
+                <div className="relative w-full aspect-[16/10] mb-2.5 border border-geotrexx-black overflow-hidden bg-gray-100">
+                  <img
+                    src={item.thumbImageUrl}
+                    alt={item.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-top block"
+                  />
                 </div>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[10px] font-mono uppercase text-geotrexx-crimson font-bold">
@@ -497,8 +538,13 @@ export default async function Home() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 gap-y-10">
             {feedArticles.map((article) => (
               <Link key={article._id} href={`/news/${article.slug}`} className="group flex flex-col h-full no-underline border-b border-geotrexx-black pb-4 sm:border-b-0 sm:pb-0">
-                <div className="relative w-full aspect-[16/10] mb-3 bg-white border border-geotrexx-black overflow-hidden">
-                  <Image src={article.imageUrl} alt={article.title} fill className="object-cover object-top rounded-none" />
+                <div className="relative w-full aspect-[16/10] mb-3 bg-gray-100 border border-geotrexx-black overflow-hidden">
+                  <img
+                    src={article.thumbImageUrl}
+                    alt={article.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-top block"
+                  />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1">
                   <span className="text-[10px] font-black uppercase tracking-widest text-geotrexx-crimson">
