@@ -1,0 +1,926 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HARDENED PRIMITIVES
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Bootstrapped runtime admin (zero DB reads - safe for allow list)
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'swissagem11@gmail.com';
+    }
+
+    // Full admin check for single-document operations (relational lookup)
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS — EXISTING CONSORTIUM REPORTS
+    // =========================================================================
+    function isValidConsortiumReport(data) {
+      return data.keys().hasAll([
+          'reportId', 'dateStamp', 'electionTitle', 'venue', 'confidence',
+          'methodology', 'status', 'ownerId', 'ownerName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'reportId', 'dateStamp', 'electionTitle', 'venue', 'confidence',
+          'methodology', 'status', 'ownerId', 'ownerName', 'createdAt', 'updatedAt'
+        ])
+        && data.reportId is string && data.reportId.size() >= 1 && data.reportId.size() <= 64
+        && data.dateStamp is string && data.dateStamp.size() <= 64
+        && data.electionTitle is string && data.electionTitle.size() >= 1 && data.electionTitle.size() <= 200
+        && data.venue is string && data.venue.size() <= 200
+        && data.confidence is string && data.confidence.size() <= 120
+        && data.methodology is string && data.methodology.size() <= 300
+        && data.status is string && data.status in ['draft', 'published', 'archived']
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCandidateItem(cand) {
+      return cand is map
+        && cand.keys().hasAll(['name', 'pct', 'lead', 'photoUrl'])
+        && cand.keys().hasOnly(['name', 'pct', 'lead', 'photoUrl'])
+        && cand.name is string && cand.name.size() >= 1 && cand.name.size() <= 120
+        && cand.pct is number && cand.pct >= 0 && cand.pct <= 100
+        && cand.lead is bool
+        && cand.photoUrl is string && cand.photoUrl.size() <= 45000;
+    }
+
+    function isValidPortfolio(data, reportDocId) {
+      return data.keys().hasAll([
+          'reportDocId', 'ownerId', 'sortOrder', 'office', 'status',
+          'volatile', 'metric', 'candidates', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'reportDocId', 'ownerId', 'sortOrder', 'office', 'status',
+          'volatile', 'metric', 'candidates', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.reportDocId) && data.reportDocId == reportDocId
+        && isValidId(data.ownerId)
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 500
+        && data.office is string && data.office.size() >= 1 && data.office.size() <= 160
+        && data.status is string && data.status.size() <= 120
+        && data.volatile is bool
+        && data.metric is string && data.metric.size() <= 240
+        && data.candidates is list && data.candidates.size() <= 15
+        && (data.candidates.size() == 0 || isValidCandidateItem(data.candidates[0]))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS — MULTI-ELECTION INTELLIGENCE ENGINE
+    // =========================================================================
+    function isValidIndexWeights(w) {
+      return w is map
+        && w.keys().hasAll([
+          'delegateSupport', 'surveyPerformance', 'recognition',
+          'favourability', 'groundAppeal', 'regionalReach', 'campaignMomentum'
+        ])
+        && w.keys().hasOnly([
+          'delegateSupport', 'surveyPerformance', 'recognition',
+          'favourability', 'groundAppeal', 'regionalReach', 'campaignMomentum'
+        ])
+        && w.delegateSupport is number && w.delegateSupport >= 0 && w.delegateSupport <= 100
+        && w.surveyPerformance is number && w.surveyPerformance >= 0 && w.surveyPerformance <= 100
+        && w.recognition is number && w.recognition >= 0 && w.recognition <= 100
+        && w.favourability is number && w.favourability >= 0 && w.favourability <= 100
+        && w.groundAppeal is number && w.groundAppeal >= 0 && w.groundAppeal <= 100
+        && w.regionalReach is number && w.regionalReach >= 0 && w.regionalReach <= 100
+        && w.campaignMomentum is number && w.campaignMomentum >= 0 && w.campaignMomentum <= 100;
+    }
+
+    function isValidElection(data) {
+      return data.keys().hasAll([
+          'code', 'name', 'organisation', 'country', 'regionScope', 'category',
+          'electoralStructure', 'voterPopulation', 'nominationPeriod', 'campaignPeriod',
+          'votingDate', 'dataCollectionPeriod', 'researchFramework', 'methodology',
+          'indexWeights', 'indexVersion', 'status', 'ownerId', 'ownerName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'name', 'organisation', 'country', 'regionScope', 'category',
+          'electoralStructure', 'voterPopulation', 'nominationPeriod', 'campaignPeriod',
+          'votingDate', 'dataCollectionPeriod', 'researchFramework', 'methodology',
+          'indexWeights', 'indexVersion', 'status', 'ownerId', 'ownerName', 'createdAt', 'updatedAt'
+        ])
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 64
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 200
+        && data.organisation is string && data.organisation.size() >= 1 && data.organisation.size() <= 160
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && data.regionScope is string && data.regionScope.size() <= 200
+        && data.category is string && data.category in [
+          'presidential', 'parliamentary', 'party_primary', 'party_executive',
+          'regional_constituency', 'church_leadership', 'christian_org',
+          'pastors_association', 'denominational_leadership', 'student_union',
+          'university_src', 'professional_association', 'corporate_institutional',
+          'other_organisational'
+        ]
+        && data.electoralStructure is string && data.electoralStructure in [
+          'general_electorate', 'delegate_college', 'denominational_council',
+          'student_body', 'association_members', 'board_hybrid'
+        ]
+        && data.voterPopulation is number && data.voterPopulation >= 0 && data.voterPopulation <= 100000000
+        && data.nominationPeriod is string && data.nominationPeriod.size() <= 100
+        && data.campaignPeriod is string && data.campaignPeriod.size() <= 100
+        && data.votingDate is string && data.votingDate.size() <= 64
+        && data.dataCollectionPeriod is string && data.dataCollectionPeriod.size() <= 100
+        && data.researchFramework is string && data.researchFramework.size() <= 160
+        && data.methodology is string && data.methodology.size() <= 400
+        && isValidIndexWeights(data.indexWeights)
+        && data.indexVersion is string && data.indexVersion.size() >= 1 && data.indexVersion.size() <= 32
+        && data.status is string && data.status in ['draft', 'active', 'review', 'published', 'archived']
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidElectionPosition(data, electionId) {
+      return data.keys().hasAll([
+          'electionId', 'ownerId', 'title', 'seats', 'sortOrder',
+          'volatile', 'callStatus', 'intelSignal', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'electionId', 'ownerId', 'title', 'seats', 'sortOrder',
+          'volatile', 'callStatus', 'intelSignal', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.electionId) && data.electionId == electionId
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.seats is number && data.seats >= 1 && data.seats <= 100
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 200
+        && data.volatile is bool
+        && data.callStatus is string && data.callStatus.size() <= 120
+        && data.intelSignal is string && data.intelSignal.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCandidateProfile(data, electionId) {
+      return data.keys().hasAll([
+          'electionId', 'ownerId', 'positionId', 'fullName', 'affiliation', 'constituencyRegion',
+          'currentPosition', 'biography', 'education', 'experience', 'campaignPromises',
+          'photoUrl', 'photoAttribution', 'photoLicense', 'photoVerified',
+          'recognitionScore', 'favourabilityScore', 'acceptabilityScore', 'campaignMomentum',
+          'socialMentions', 'sentimentPositive', 'sentimentNegative', 'sentimentNeutral',
+          'officialResultPct', 'isLead', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'electionId', 'ownerId', 'positionId', 'fullName', 'affiliation', 'constituencyRegion',
+          'currentPosition', 'biography', 'education', 'experience', 'campaignPromises',
+          'photoUrl', 'photoAttribution', 'photoLicense', 'photoVerified',
+          'recognitionScore', 'favourabilityScore', 'acceptabilityScore', 'campaignMomentum',
+          'socialMentions', 'sentimentPositive', 'sentimentNegative', 'sentimentNeutral',
+          'officialResultPct', 'isLead', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.electionId) && data.electionId == electionId
+        && isValidId(data.ownerId)
+        && isValidId(data.positionId)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.affiliation is string && data.affiliation.size() <= 160
+        && data.constituencyRegion is string && data.constituencyRegion.size() <= 160
+        && data.currentPosition is string && data.currentPosition.size() <= 160
+        && data.biography is string && data.biography.size() <= 1500
+        && data.education is string && data.education.size() <= 400
+        && data.experience is string && data.experience.size() <= 600
+        && data.campaignPromises is string && data.campaignPromises.size() <= 800
+        && data.photoUrl is string && data.photoUrl.size() <= 45000
+        && data.photoAttribution is string && data.photoAttribution.size() <= 240
+        && data.photoLicense is string && data.photoLicense in ['original_upload', 'public_domain', 'creative_commons', 'editorial_licensed', 'unverified']
+        && data.photoVerified is bool
+        && data.recognitionScore is number && data.recognitionScore >= -1 && data.recognitionScore <= 100
+        && data.favourabilityScore is number && data.favourabilityScore >= -1 && data.favourabilityScore <= 100
+        && data.acceptabilityScore is number && data.acceptabilityScore >= -1 && data.acceptabilityScore <= 100
+        && data.campaignMomentum is number && data.campaignMomentum >= -1 && data.campaignMomentum <= 100
+        && data.socialMentions is number && data.socialMentions >= 0 && data.socialMentions <= 10000000
+        && data.sentimentPositive is number && data.sentimentPositive >= 0 && data.sentimentPositive <= 100
+        && data.sentimentNegative is number && data.sentimentNegative >= 0 && data.sentimentNegative <= 100
+        && data.sentimentNeutral is number && data.sentimentNeutral >= 0 && data.sentimentNeutral <= 100
+        && data.officialResultPct is number && data.officialResultPct >= -1 && data.officialResultPct <= 100
+        && data.isLead is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPollResultItem(item) {
+      return item is map
+        && item.keys().hasAll(['candidateId', 'candidateName', 'pct'])
+        && item.keys().hasOnly(['candidateId', 'candidateName', 'pct'])
+        && isValidId(item.candidateId)
+        && item.candidateName is string && item.candidateName.size() >= 1 && item.candidateName.size() <= 120
+        && item.pct is number && item.pct >= 0 && item.pct <= 100;
+    }
+
+    function isValidPollRecord(data, electionId) {
+      return data.keys().hasAll([
+          'electionId', 'ownerId', 'positionId', 'title', 'researchOrg', 'commissionedBy',
+          'targetPopulation', 'sampleSize', 'samplingMethod', 'isProbabilitySample',
+          'geographicCoverage', 'collectionMethod', 'fieldworkStart', 'fieldworkEnd',
+          'responseRate', 'weightingMethod', 'confidenceLevel', 'marginOfError',
+          'undecidedPct', 'refusedPct', 'limitations', 'results', 'verified', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'electionId', 'ownerId', 'positionId', 'title', 'researchOrg', 'commissionedBy',
+          'targetPopulation', 'sampleSize', 'samplingMethod', 'isProbabilitySample',
+          'geographicCoverage', 'collectionMethod', 'fieldworkStart', 'fieldworkEnd',
+          'responseRate', 'weightingMethod', 'confidenceLevel', 'marginOfError',
+          'undecidedPct', 'refusedPct', 'limitations', 'results', 'verified', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.electionId) && data.electionId == electionId
+        && isValidId(data.ownerId)
+        && data.positionId is string && data.positionId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.researchOrg is string && data.researchOrg.size() >= 1 && data.researchOrg.size() <= 140
+        && data.commissionedBy is string && data.commissionedBy.size() <= 140
+        && data.targetPopulation is string && data.targetPopulation.size() >= 1 && data.targetPopulation.size() <= 160
+        && data.sampleSize is number && data.sampleSize >= 0 && data.sampleSize <= 5000000
+        && data.samplingMethod is string && data.samplingMethod in [
+          'random_probability', 'stratified_probability', 'cluster_probability',
+          'delegate_census', 'online_convenience', 'non_probability_quota'
+        ]
+        && data.isProbabilitySample is bool
+        && data.geographicCoverage is string && data.geographicCoverage.size() <= 200
+        && data.collectionMethod is string && data.collectionMethod in [
+          'face_to_face_capi', 'telephone_cati', 'delegate_ballot_panel', 'online_panel', 'mixed_mode'
+        ]
+        && data.fieldworkStart is string && data.fieldworkStart.size() <= 32
+        && data.fieldworkEnd is string && data.fieldworkEnd.size() <= 32
+        && data.responseRate is number && data.responseRate >= -1 && data.responseRate <= 100
+        && data.weightingMethod is string && data.weightingMethod.size() <= 200
+        && data.confidenceLevel is number && data.confidenceLevel >= 0 && data.confidenceLevel <= 99.9
+        && data.marginOfError is number && data.marginOfError >= -1 && data.marginOfError <= 50
+        && data.undecidedPct is number && data.undecidedPct >= 0 && data.undecidedPct <= 100
+        && data.refusedPct is number && data.refusedPct >= 0 && data.refusedPct <= 100
+        && data.limitations is string && data.limitations.size() <= 400
+        && data.results is list && data.results.size() <= 20
+        && (data.results.size() == 0 || isValidPollResultItem(data.results[0]))
+        && data.verified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFieldReport(data, electionId) {
+      return data.keys().hasAll([
+          'electionId', 'ownerId', 'candidateId', 'candidateName', 'region', 'constituencyOrBranch',
+          'enumeratorId', 'collectionDate', 'researchMethod', 'respondentCount',
+          'groundAppealScore', 'delegateAlignmentPct', 'notes', 'verificationStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'electionId', 'ownerId', 'candidateId', 'candidateName', 'region', 'constituencyOrBranch',
+          'enumeratorId', 'collectionDate', 'researchMethod', 'respondentCount',
+          'groundAppealScore', 'delegateAlignmentPct', 'notes', 'verificationStatus', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.electionId) && data.electionId == electionId
+        && isValidId(data.ownerId)
+        && isValidId(data.candidateId)
+        && data.candidateName is string && data.candidateName.size() >= 1 && data.candidateName.size() <= 120
+        && data.region is string && data.region.size() >= 1 && data.region.size() <= 100
+        && data.constituencyOrBranch is string && data.constituencyOrBranch.size() <= 140
+        && data.enumeratorId is string && data.enumeratorId.size() >= 1 && data.enumeratorId.size() <= 64
+        && data.collectionDate is string && data.collectionDate.size() <= 32
+        && data.researchMethod is string && data.researchMethod in [
+          'delegate_interview', 'focus_group', 'constituency_canvass',
+          'branch_coordinator_audit', 'church_council_briefing', 'campus_field_check'
+        ]
+        && data.respondentCount is number && data.respondentCount >= 0 && data.respondentCount <= 100000
+        && data.groundAppealScore is number && data.groundAppealScore >= 0 && data.groundAppealScore <= 100
+        && data.delegateAlignmentPct is number && data.delegateAlignmentPct >= -1 && data.delegateAlignmentPct <= 100
+        && data.notes is string && data.notes.size() <= 1000
+        && data.verificationStatus is string && data.verificationStatus in ['pending', 'verified', 'flagged']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEndorsementRecord(data, electionId) {
+      return data.keys().hasAll([
+          'electionId', 'ownerId', 'candidateId', 'candidateName', 'endorserName', 'endorserType',
+          'region', 'endorsementDate', 'sourceUrl', 'publisher', 'status', 'evidenceNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'electionId', 'ownerId', 'candidateId', 'candidateName', 'endorserName', 'endorserType',
+          'region', 'endorsementDate', 'sourceUrl', 'publisher', 'status', 'evidenceNotes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.electionId) && data.electionId == electionId
+        && isValidId(data.ownerId)
+        && isValidId(data.candidateId)
+        && data.candidateName is string && data.candidateName.size() >= 1 && data.candidateName.size() <= 120
+        && data.endorserName is string && data.endorserName.size() >= 1 && data.endorserName.size() <= 160
+        && data.endorserType is string && data.endorserType in [
+          'individual', 'mp_caucus', 'regional_executive', 'church_council',
+          'student_body', 'association', 'traditional_authority', 'organisation'
+        ]
+        && data.region is string && data.region.size() <= 100
+        && data.endorsementDate is string && data.endorsementDate.size() <= 32
+        && data.sourceUrl is string && data.sourceUrl.size() <= 500
+        && data.publisher is string && data.publisher.size() <= 140
+        && data.status is string && data.status in ['confirmed', 'reported', 'unverified', 'denied', 'withdrawn']
+        && data.evidenceNotes is string && data.evidenceNotes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResearchSource(data, electionId) {
+      return data.keys().hasAll([
+          'electionId', 'ownerId', 'candidateId', 'candidateName', 'title', 'url', 'publisher',
+          'sourceType', 'reliabilityTier', 'platform', 'sentiment', 'publishedDate', 'excerpt',
+          'verificationStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'electionId', 'ownerId', 'candidateId', 'candidateName', 'title', 'url', 'publisher',
+          'sourceType', 'reliabilityTier', 'platform', 'sentiment', 'publishedDate', 'excerpt',
+          'verificationStatus', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.electionId) && data.electionId == electionId
+        && isValidId(data.ownerId)
+        && data.candidateId is string && data.candidateId.size() <= 128
+        && data.candidateName is string && data.candidateName.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 500
+        && data.publisher is string && data.publisher.size() >= 1 && data.publisher.size() <= 140
+        && data.sourceType is string && data.sourceType in [
+          'official_election_site', 'party_website', 'institutional_website',
+          'news_publication', 'social_post', 'public_survey_report', 'official_results'
+        ]
+        && data.reliabilityTier is string && data.reliabilityTier in ['primary', 'reputable_secondary', 'social_claim', 'unverified']
+        && data.platform is string && data.platform in ['web', 'facebook', 'x', 'instagram', 'tiktok', 'youtube', 'print_pdf']
+        && data.sentiment is string && data.sentiment in ['positive', 'negative', 'neutral', 'mixed', 'unclear']
+        && data.publishedDate is string && data.publishedDate.size() <= 32
+        && data.excerpt is string && data.excerpt.size() <= 600
+        && data.verificationStatus is string && data.verificationStatus in ['pending', 'verified', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRole(data, adminUid) {
+      return data.keys().hasAll(['uid', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'grantedAt'])
+        && isValidId(data.uid) && data.uid == adminUid
+        && data.grantedAt is timestamp;
+    }
+
+    // =========================================================================
+    // MASTER GATE HELPERS FOR ELECTION SUBCOLLECTIONS
+    // =========================================================================
+    function electionExists(electionId) {
+      return exists(/databases/$(database)/documents/elections/$(electionId));
+    }
+
+    function electionData(electionId) {
+      return get(/databases/$(database)/documents/elections/$(electionId)).data;
+    }
+
+    function electionExistsAfter(electionId) {
+      return existsAfter(/databases/$(database)/documents/elections/$(electionId));
+    }
+
+    function electionDataAfter(electionId) {
+      return getAfter(/databases/$(database)/documents/elections/$(electionId)).data;
+    }
+
+    // =========================================================================
+    // COLLECTION: /admins/{adminUid}
+    // =========================================================================
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser()
+        && isValidId(adminUid)
+        && (request.auth.uid == adminUid || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isBootstrappedAdmin()
+        && isValidId(adminUid)
+        && isValidAdminRole(incoming(), adminUid)
+        && incoming().grantedAt == request.time;
+      allow update: if false;
+      allow delete: if isBootstrappedAdmin() && isValidId(adminUid);
+    }
+
+    // =========================================================================
+    // COLLECTION: /consortiumReports/{reportDocId} (PRESERVED)
+    // =========================================================================
+    match /consortiumReports/{reportDocId} {
+      allow get: if isVerifiedUser()
+        && isValidId(reportDocId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.ownerId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(reportDocId)
+        && isValidConsortiumReport(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(reportDocId)
+        && isValidConsortiumReport(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().ownerId == request.auth.uid
+            && existing().status != 'archived'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'reportId', 'dateStamp', 'electionTitle', 'venue',
+              'confidence', 'methodology', 'status', 'ownerName', 'updatedAt'
+            ]))
+          ||
+          (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'reportId', 'dateStamp', 'electionTitle', 'venue',
+              'confidence', 'methodology', 'status', 'ownerName', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(reportDocId)
+        && (
+          (existing().ownerId == request.auth.uid && existing().status != 'archived')
+          || isAdmin()
+        );
+
+      match /portfolios/{portfolioId} {
+        allow get: if isVerifiedUser()
+          && isValidId(reportDocId)
+          && isValidId(portfolioId)
+          && exists(/databases/$(database)/documents/consortiumReports/$(reportDocId))
+          && (
+            get(/databases/$(database)/documents/consortiumReports/$(reportDocId)).data.ownerId == request.auth.uid
+            || isAdmin()
+          );
+
+        allow list: if isVerifiedUser()
+          && (resource.data.ownerId == request.auth.uid || isBootstrappedAdmin());
+
+        allow create: if isVerifiedUser()
+          && isValidId(reportDocId)
+          && isValidId(portfolioId)
+          && isValidPortfolio(incoming(), reportDocId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/consortiumReports/$(reportDocId))
+          && incoming().ownerId == getAfter(/databases/$(database)/documents/consortiumReports/$(reportDocId)).data.ownerId
+          && (
+            (
+              getAfter(/databases/$(database)/documents/consortiumReports/$(reportDocId)).data.ownerId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/consortiumReports/$(reportDocId)).data.status != 'archived'
+            )
+            || isAdmin()
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(reportDocId)
+          && isValidId(portfolioId)
+          && isValidPortfolio(incoming(), reportDocId)
+          && incoming().reportDocId == existing().reportDocId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/consortiumReports/$(reportDocId))
+          && (
+            (get(/databases/$(database)/documents/consortiumReports/$(reportDocId)).data.ownerId == request.auth.uid
+              && get(/databases/$(database)/documents/consortiumReports/$(reportDocId)).data.status != 'archived'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'sortOrder', 'office', 'status', 'volatile', 'metric', 'candidates', 'updatedAt'
+              ]))
+            ||
+            (isAdmin()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'sortOrder', 'office', 'status', 'volatile', 'metric', 'candidates', 'updatedAt'
+              ]))
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(reportDocId)
+          && isValidId(portfolioId)
+          && exists(/databases/$(database)/documents/consortiumReports/$(reportDocId))
+          && (
+            (get(/databases/$(database)/documents/consortiumReports/$(reportDocId)).data.ownerId == request.auth.uid
+              && get(/databases/$(database)/documents/consortiumReports/$(reportDocId)).data.status != 'archived')
+            || isAdmin()
+          );
+      }
+    }
+
+    // =========================================================================
+    // COLLECTION: /elections/{electionId}
+    // =========================================================================
+    match /elections/{electionId} {
+      allow get: if isVerifiedUser()
+        && isValidId(electionId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.ownerId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(electionId)
+        && isValidElection(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(electionId)
+        && isValidElection(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().ownerId == request.auth.uid
+            && existing().status != 'archived'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'code', 'name', 'organisation', 'country', 'regionScope', 'category',
+              'electoralStructure', 'voterPopulation', 'nominationPeriod', 'campaignPeriod',
+              'votingDate', 'dataCollectionPeriod', 'researchFramework', 'methodology',
+              'indexWeights', 'indexVersion', 'status', 'ownerName', 'updatedAt'
+            ]))
+          ||
+          (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'code', 'name', 'organisation', 'country', 'regionScope', 'category',
+              'electoralStructure', 'voterPopulation', 'nominationPeriod', 'campaignPeriod',
+              'votingDate', 'dataCollectionPeriod', 'researchFramework', 'methodology',
+              'indexWeights', 'indexVersion', 'status', 'ownerName', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(electionId)
+        && (
+          (existing().ownerId == request.auth.uid && existing().status != 'archived')
+          || isAdmin()
+        );
+
+      // Subcollection: Positions
+      match /positions/{positionId} {
+        allow get: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(positionId)
+          && electionExists(electionId)
+          && (electionData(electionId).ownerId == request.auth.uid || isAdmin());
+
+        allow list: if isVerifiedUser()
+          && (resource.data.ownerId == request.auth.uid || isBootstrappedAdmin());
+
+        allow create: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(positionId)
+          && isValidElectionPosition(incoming(), electionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && electionExistsAfter(electionId)
+          && incoming().ownerId == electionDataAfter(electionId).ownerId
+          && (
+            (electionDataAfter(electionId).ownerId == request.auth.uid && electionDataAfter(electionId).status != 'archived')
+            || isAdmin()
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(positionId)
+          && isValidElectionPosition(incoming(), electionId)
+          && incoming().electionId == existing().electionId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && electionExists(electionId)
+          && (
+            (electionData(electionId).ownerId == request.auth.uid
+              && electionData(electionId).status != 'archived'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'seats', 'sortOrder', 'volatile', 'callStatus', 'intelSignal', 'updatedAt'
+              ]))
+            ||
+            (isAdmin()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'seats', 'sortOrder', 'volatile', 'callStatus', 'intelSignal', 'updatedAt'
+              ]))
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(positionId)
+          && electionExists(electionId)
+          && (
+            (electionData(electionId).ownerId == request.auth.uid && electionData(electionId).status != 'archived')
+            || isAdmin()
+          );
+      }
+
+      // Subcollection: Candidates
+      match /candidates/{candidateId} {
+        allow get: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(candidateId)
+          && electionExists(electionId)
+          && (electionData(electionId).ownerId == request.auth.uid || isAdmin());
+
+        allow list: if isVerifiedUser()
+          && (resource.data.ownerId == request.auth.uid || isBootstrappedAdmin());
+
+        allow create: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(candidateId)
+          && isValidCandidateProfile(incoming(), electionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && electionExistsAfter(electionId)
+          && incoming().ownerId == electionDataAfter(electionId).ownerId
+          && (
+            (electionDataAfter(electionId).ownerId == request.auth.uid && electionDataAfter(electionId).status != 'archived')
+            || isAdmin()
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(candidateId)
+          && isValidCandidateProfile(incoming(), electionId)
+          && incoming().electionId == existing().electionId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && electionExists(electionId)
+          && (
+            (electionData(electionId).ownerId == request.auth.uid
+              && electionData(electionId).status != 'archived'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'positionId', 'fullName', 'affiliation', 'constituencyRegion', 'currentPosition',
+                'biography', 'education', 'experience', 'campaignPromises',
+                'photoUrl', 'photoAttribution', 'photoLicense', 'photoVerified',
+                'recognitionScore', 'favourabilityScore', 'acceptabilityScore', 'campaignMomentum',
+                'socialMentions', 'sentimentPositive', 'sentimentNegative', 'sentimentNeutral',
+                'officialResultPct', 'isLead', 'updatedAt'
+              ]))
+            ||
+            (isAdmin()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'positionId', 'fullName', 'affiliation', 'constituencyRegion', 'currentPosition',
+                'biography', 'education', 'experience', 'campaignPromises',
+                'photoUrl', 'photoAttribution', 'photoLicense', 'photoVerified',
+                'recognitionScore', 'favourabilityScore', 'acceptabilityScore', 'campaignMomentum',
+                'socialMentions', 'sentimentPositive', 'sentimentNegative', 'sentimentNeutral',
+                'officialResultPct', 'isLead', 'updatedAt'
+              ]))
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(candidateId)
+          && electionExists(electionId)
+          && (
+            (electionData(electionId).ownerId == request.auth.uid && electionData(electionId).status != 'archived')
+            || isAdmin()
+          );
+      }
+
+      // Subcollection: Polls & Surveys
+      match /polls/{pollId} {
+        allow get: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(pollId)
+          && electionExists(electionId)
+          && (electionData(electionId).ownerId == request.auth.uid || isAdmin());
+
+        allow list: if isVerifiedUser()
+          && (resource.data.ownerId == request.auth.uid || isBootstrappedAdmin());
+
+        allow create: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(pollId)
+          && isValidPollRecord(incoming(), electionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && electionExistsAfter(electionId)
+          && incoming().ownerId == electionDataAfter(electionId).ownerId
+          && (
+            (electionDataAfter(electionId).ownerId == request.auth.uid && electionDataAfter(electionId).status != 'archived')
+            || isAdmin()
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(pollId)
+          && isValidPollRecord(incoming(), electionId)
+          && incoming().electionId == existing().electionId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && electionExists(electionId)
+          && (
+            (electionData(electionId).ownerId == request.auth.uid
+              && electionData(electionId).status != 'archived'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'positionId', 'title', 'researchOrg', 'commissionedBy', 'targetPopulation',
+                'sampleSize', 'samplingMethod', 'isProbabilitySample', 'geographicCoverage',
+                'collectionMethod', 'fieldworkStart', 'fieldworkEnd', 'responseRate',
+                'weightingMethod', 'confidenceLevel', 'marginOfError', 'undecidedPct',
+                'refusedPct', 'limitations', 'results', 'verified', 'updatedAt'
+              ]))
+            ||
+            (isAdmin()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'positionId', 'title', 'researchOrg', 'commissionedBy', 'targetPopulation',
+                'sampleSize', 'samplingMethod', 'isProbabilitySample', 'geographicCoverage',
+                'collectionMethod', 'fieldworkStart', 'fieldworkEnd', 'responseRate',
+                'weightingMethod', 'confidenceLevel', 'marginOfError', 'undecidedPct',
+                'refusedPct', 'limitations', 'results', 'verified', 'updatedAt'
+              ]))
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(pollId)
+          && electionExists(electionId)
+          && (
+            (electionData(electionId).ownerId == request.auth.uid && electionData(electionId).status != 'archived')
+            || isAdmin()
+          );
+      }
+
+      // Subcollection: Ground-Level Field Reports
+      match /fieldReports/{reportId} {
+        allow get: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(reportId)
+          && electionExists(electionId)
+          && (electionData(electionId).ownerId == request.auth.uid || isAdmin());
+
+        allow list: if isVerifiedUser()
+          && (resource.data.ownerId == request.auth.uid || isBootstrappedAdmin());
+
+        allow create: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(reportId)
+          && isValidFieldReport(incoming(), electionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && electionExistsAfter(electionId)
+          && incoming().ownerId == electionDataAfter(electionId).ownerId
+          && (
+            (electionDataAfter(electionId).ownerId == request.auth.uid && electionDataAfter(electionId).status != 'archived')
+            || isAdmin()
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(reportId)
+          && isValidFieldReport(incoming(), electionId)
+          && incoming().electionId == existing().electionId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && electionExists(electionId)
+          && (
+            (electionData(electionId).ownerId == request.auth.uid
+              && electionData(electionId).status != 'archived'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'candidateId', 'candidateName', 'region', 'constituencyOrBranch',
+                'enumeratorId', 'collectionDate', 'researchMethod', 'respondentCount',
+                'groundAppealScore', 'delegateAlignmentPct', 'notes', 'verificationStatus', 'updatedAt'
+              ]))
+            ||
+            (isAdmin()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'candidateId', 'candidateName', 'region', 'constituencyOrBranch',
+                'enumeratorId', 'collectionDate', 'researchMethod', 'respondentCount',
+                'groundAppealScore', 'delegateAlignmentPct', 'notes', 'verificationStatus', 'updatedAt'
+              ]))
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(reportId)
+          && electionExists(electionId)
+          && (
+            (electionData(electionId).ownerId == request.auth.uid && electionData(electionId).status != 'archived')
+            || isAdmin()
+          );
+      }
+
+      // Subcollection: Endorsements
+      match /endorsements/{endorsementId} {
+        allow get: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(endorsementId)
+          && electionExists(electionId)
+          && (electionData(electionId).ownerId == request.auth.uid || isAdmin());
+
+        allow list: if isVerifiedUser()
+          && (resource.data.ownerId == request.auth.uid || isBootstrappedAdmin());
+
+        allow create: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(endorsementId)
+          && isValidEndorsementRecord(incoming(), electionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && electionExistsAfter(electionId)
+          && incoming().ownerId == electionDataAfter(electionId).ownerId
+          && (
+            (electionDataAfter(electionId).ownerId == request.auth.uid && electionDataAfter(electionId).status != 'archived')
+            || isAdmin()
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(endorsementId)
+          && isValidEndorsementRecord(incoming(), electionId)
+          && incoming().electionId == existing().electionId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && electionExists(electionId)
+          && (
+            (electionData(electionId).ownerId == request.auth.uid
+              && electionData(electionId).status != 'archived'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'candidateId', 'candidateName', 'endorserName', 'endorserType',
+                'region', 'endorsementDate', 'sourceUrl', 'publisher', 'status', 'evidenceNotes', 'updatedAt'
+              ]))
+            ||
+            (isAdmin()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'candidateId', 'candidateName', 'endorserName', 'endorserType',
+                'region', 'endorsementDate', 'sourceUrl', 'publisher', 'status', 'evidenceNotes', 'updatedAt'
+              ]))
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(endorsementId)
+          && electionExists(electionId)
+          && (
+            (electionData(electionId).ownerId == request.auth.uid && electionData(electionId).status != 'archived')
+            || isAdmin()
+          );
+      }
+
+      // Subcollection: Research Sources & Social Evidence
+      match /sources/{sourceId} {
+        allow get: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(sourceId)
+          && electionExists(electionId)
+          && (electionData(electionId).ownerId == request.auth.uid || isAdmin());
+
+        allow list: if isVerifiedUser()
+          && (resource.data.ownerId == request.auth.uid || isBootstrappedAdmin());
+
+        allow create: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(sourceId)
+          && isValidResearchSource(incoming(), electionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && electionExistsAfter(electionId)
+          && incoming().ownerId == electionDataAfter(electionId).ownerId
+          && (
+            (electionDataAfter(electionId).ownerId == request.auth.uid && electionDataAfter(electionId).status != 'archived')
+            || isAdmin()
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(sourceId)
+          && isValidResearchSource(incoming(), electionId)
+          && incoming().electionId == existing().electionId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && electionExists(electionId)
+          && (
+            (electionData(electionId).ownerId == request.auth.uid
+              && electionData(electionId).status != 'archived'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'candidateId', 'candidateName', 'title', 'url', 'publisher',
+                'sourceType', 'reliabilityTier', 'platform', 'sentiment',
+                'publishedDate', 'excerpt', 'verificationStatus', 'updatedAt'
+              ]))
+            ||
+            (isAdmin()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'candidateId', 'candidateName', 'title', 'url', 'publisher',
+                'sourceType', 'reliabilityTier', 'platform', 'sentiment',
+                'publishedDate', 'excerpt', 'verificationStatus', 'updatedAt'
+              ]))
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(electionId) && isValidId(sourceId)
+          && electionExists(electionId)
+          && (
+            (electionData(electionId).ownerId == request.auth.uid && electionData(electionId).status != 'archived')
+            || isAdmin()
+          );
+      }
+    }
+  }
+}

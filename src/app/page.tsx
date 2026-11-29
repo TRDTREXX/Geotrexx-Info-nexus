@@ -227,6 +227,8 @@ export default async function Home() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-white text-geotrexx-black">
+      <MarketBar />
+
       <div className="w-full border-t-[3px] border-geotrexx-black mb-6 pt-2 flex justify-between items-center">
         <h2 className="font-black text-xs md:text-sm uppercase tracking-widest text-geotrexx-black">
           Top Stories

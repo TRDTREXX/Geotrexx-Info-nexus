@@ -3,6 +3,8 @@ export async function GET() {
 Allow: /
 Disallow: /studio
 Disallow: /studio/
+Disallow: /consortium
+Disallow: /consortium/
 Disallow: /api/
 
 Sitemap: https://www.geotrexx.com/sitemap.xml
