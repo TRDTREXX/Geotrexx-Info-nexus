@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { Public_Sans, Merriweather, JetBrains_Mono } from 'next/font/google'
 import Link from 'next/link'
 import Image from 'next/image'
+import Script from 'next/script'
 import { ThemeToggle, LiveClock } from '@/components/ThemeToggle'
 import NavBar, { SubItem } from '@/components/NavBar'
 import { client } from '@/sanity/lib/client'
@@ -151,6 +152,19 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${publicSans.variable} ${merriweather.variable} ${jetbrainsMono.variable} bg-white`}>
       <body className="font-sans bg-white text-geotrexx-black antialiased min-h-screen flex flex-col">
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-DR60BNWQE5"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-DR60BNWQE5');
+          `}
+        </Script>
+
         <div className="w-full bg-geotrexx-black text-white text-[11px] font-mono border-b border-geotrexx-charcoal">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex justify-between items-center">
             <div className="flex items-center space-x-3">
