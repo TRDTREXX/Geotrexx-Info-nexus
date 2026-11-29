@@ -68,20 +68,12 @@ const PALETTES = {
   civic: {
     label: 'Broadcast Civic',
     primary: '#1E56A0',
-    secondary: '#388E3C',
-    tertiary: '#B84A1A',
-    quaternary: '#D97706',
-    neutral: '#64748B',
     series: ['#1E56A0', '#388E3C', '#B84A1A', '#D97706', '#7C3AED'],
     sentiment: { positive: '#1E56A0', neutral: '#388E3C', negative: '#B84A1A' },
   },
   crimson: {
     label: 'GEOTREXX Crimson',
     primary: '#C8102E',
-    secondary: '#E5E7EB',
-    tertiary: '#6B7280',
-    quaternary: '#F59E0B',
-    neutral: '#9CA3AF',
     series: ['#C8102E', '#1E56A0', '#388E3C', '#D97706', '#6B7280'],
     sentiment: { positive: '#16A34A', neutral: '#6B7280', negative: '#C8102E' },
   },
@@ -108,9 +100,9 @@ const SAMPLE_TREND = [
 ];
 
 const SAMPLE_SENTIMENT = [
-  { name: 'Negative', value: 18, key: 'negative' },
-  { name: 'Neutral', value: 28, key: 'neutral' },
-  { name: 'Positive', value: 54, key: 'positive' },
+  { name: 'Negative', value: 18, key: 'negative' as const },
+  { name: 'Neutral', value: 28, key: 'neutral' as const },
+  { name: 'Positive', value: 54, key: 'positive' as const },
 ];
 
 const SAMPLE_STACKED_SENTIMENT = [
@@ -160,7 +152,6 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
 
   return (
     <div className="flex flex-col">
-      {/* External Export Bar (Excluded from PNG capture) */}
       <div className="flex items-center justify-between bg-geotrexx-black text-white px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider">
         <span className="truncate pr-2">
           {kicker} {isDemo ? '• PREVIEW DATA' : '• LIVE DB'}
@@ -178,7 +169,6 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
         </div>
       </div>
 
-      {/* Exportable Graphic Container with Layered GEOTREXX Logo Seal & Watermark */}
       <div
         ref={cardRef}
         className={`relative overflow-hidden border-2 border-t-0 p-5 sm:p-6 ${
@@ -187,10 +177,8 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
             : 'bg-white text-geotrexx-black border-geotrexx-black'
         }`}
       >
-        {/* Top Crimson Editorial Accent Bar */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-[#C8102E]" />
 
-        {/* Subtle Layered Center Watermark */}
         <div
           aria-hidden="true"
           className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0"
@@ -198,13 +186,10 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
           <img
             src="/geotrexx-logo.png"
             alt=""
-            className={`w-48 h-48 object-contain rounded-full ${
-              darkTheme ? 'opacity-[0.06] grayscale' : 'opacity-[0.05] grayscale'
-            }`}
+            className="w-48 h-48 object-contain rounded-full opacity-[0.06] grayscale"
           />
         </div>
 
-        {/* Branded Header with Concentric Layered Logo Seal */}
         <div
           className={`relative z-10 flex items-start justify-between gap-3 pb-3 mb-4 border-b ${
             darkTheme ? 'border-white/15' : 'border-geotrexx-black/20'
@@ -254,10 +239,8 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
           </div>
         </div>
 
-        {/* Main Chart Stage */}
         <div className="relative z-10">{children}</div>
 
-        {/* Layered Branded Footer */}
         <div
           className={`relative z-10 mt-4 pt-2.5 border-t flex items-center justify-between text-[9px] font-mono uppercase tracking-widest ${
             darkTheme
@@ -300,7 +283,6 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   const [turnoutShift, setTurnoutShift] = useState<number>(0);
   const [savingWeights, setSavingWeights] = useState(false);
 
-  // Broadcast Visual Controls
   const [darkTheme, setDarkTheme] = useState<boolean>(true);
   const [paletteKey, setPaletteKey] = useState<'civic' | 'crimson'>('civic');
   const [useDemoWhenEmpty, setUseDemoWhenEmpty] = useState<boolean>(true);
@@ -319,29 +301,14 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   const yTickColor = darkTheme ? '#9CA3AF' : '#374151';
   const gridStroke = darkTheme ? 'rgba(255,255,255,0.10)' : '#E5E7EB';
   const tooltipStyle = darkTheme
-    ? {
-        backgroundColor: '#111827',
-        border: '1px solid #374151',
-        color: '#FFFFFF',
-        fontSize: 11,
-        fontFamily: 'monospace',
-      }
-    : {
-        backgroundColor: '#FFFFFF',
-        border: '1px solid #0A0A0A',
-        color: '#0A0A0A',
-        fontSize: 11,
-        fontFamily: 'monospace',
-      };
+    ? { backgroundColor: '#111827', border: '1px solid #374151', color: '#FFFFFF', fontSize: 11, fontFamily: 'monospace' }
+    : { backgroundColor: '#FFFFFF', border: '1px solid #0A0A0A', color: '#0A0A0A', fontSize: 11, fontFamily: 'monospace' };
 
   const effectivePosId = selectedPosId || positions[0]?.id || '';
   const activePosition = positions.find((p) => p.id === effectivePosId) || null;
 
   const filteredCandidates = useMemo(
-    () =>
-      effectivePosId
-        ? candidates.filter((c) => c.positionId === effectivePosId)
-        : candidates,
+    () => (effectivePosId ? candidates.filter((c) => c.positionId === effectivePosId) : candidates),
     [candidates, effectivePosId]
   );
 
@@ -363,26 +330,15 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
     const posPolls = polls.filter((p) => !p.positionId || p.positionId === effectivePosId);
     const posCandIds = new Set(filteredCandidates.map((c) => c.id));
     const posField = fieldReports.filter((f) => posCandIds.has(f.candidateId));
-    return computePositionForecast(
-      filteredCandidates,
-      posPolls,
-      posField,
-      undecidedMode,
-      turnoutShift
-    );
+    return computePositionForecast(filteredCandidates, posPolls, posField, undecidedMode, turnoutShift);
   }, [filteredCandidates, polls, fieldReports, effectivePosId, undecidedMode, turnoutShift]);
 
   const regionalMatrix = useMemo(() => buildRegionalAppealMatrix(fieldReports), [fieldReports]);
 
-  // 1. Vote Share / Index Vertical Bar Data (Cue 3)
   const liveBarData = useMemo(() => {
     return indexResults.map((r) => {
       const forecastMatch = forecast.candidates.find((fc) => fc.candidateId === r.candidate.id);
-      const primaryPct =
-        r.verifiedPollAvg ??
-        forecastMatch?.projectedSharePct ??
-        r.indexScore ??
-        0;
+      const primaryPct = r.verifiedPollAvg ?? forecastMatch?.projectedSharePct ?? r.indexScore ?? 0;
       return {
         name: r.candidate.fullName.split(' ').slice(-1)[0] || r.candidate.fullName,
         fullName: r.candidate.fullName,
@@ -397,7 +353,6 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   const barChartIsDemo = liveBarData.length === 0 && useDemoWhenEmpty;
   const barChartData = barChartIsDemo ? SAMPLE_VOTE_SHARE : liveBarData;
 
-  // 2. Regional Head-to-Head Grouped Bar Data (Cue 1)
   const { regionalChartData, regionalKeys, regionalIsDemo } = useMemo(() => {
     if (regionalMatrix.length > 0) {
       const candTotals: Record<string, number> = {};
@@ -420,23 +375,15 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       });
       return { regionalChartData: rows, regionalKeys: topKeys, regionalIsDemo: false };
     }
-
     if (useDemoWhenEmpty) {
-      return {
-        regionalChartData: SAMPLE_REGIONAL,
-        regionalKeys: ['Candidate A', 'Candidate B'],
-        regionalIsDemo: true,
-      };
+      return { regionalChartData: SAMPLE_REGIONAL, regionalKeys: ['Candidate A', 'Candidate B'], regionalIsDemo: true };
     }
-
     return { regionalChartData: [], regionalKeys: [], regionalIsDemo: false };
   }, [regionalMatrix, useDemoWhenEmpty]);
 
-  // 3. Sentiment & Share Donut Data (Cue 2)
   const { donutData, donutIsDemo, donutCenterLabel, donutCenterValue } = useMemo(() => {
     if (donutMode === 'share') {
       const source = barChartData;
-      const total = source.reduce((acc, item) => acc + (item.voteShare || 0), 0);
       const leader = source[0];
       return {
         donutData: source.map((item, idx) => ({
@@ -446,25 +393,18 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         })),
         donutIsDemo: barChartIsDemo,
         donutCenterLabel: leader ? leader.name : 'SHARE',
-        donutCenterValue: leader ? `${leader.voteShare.toFixed(1)}%` : `${total.toFixed(0)}%`,
+        donutCenterValue: leader ? `${leader.voteShare.toFixed(1)}%` : '0%',
       };
     }
 
-    // Aggregate Sentiment across filtered candidates
     const withSentiment = filteredCandidates.filter(
       (c) => c.sentimentPositive > 0 || c.sentimentNegative > 0 || c.sentimentNeutral > 0
     );
 
     if (withSentiment.length > 0) {
-      const pos = Math.round(
-        withSentiment.reduce((s, c) => s + c.sentimentPositive, 0) / withSentiment.length
-      );
-      const neu = Math.round(
-        withSentiment.reduce((s, c) => s + c.sentimentNeutral, 0) / withSentiment.length
-      );
-      const neg = Math.round(
-        withSentiment.reduce((s, c) => s + c.sentimentNegative, 0) / withSentiment.length
-      );
+      const pos = Math.round(withSentiment.reduce((s, c) => s + c.sentimentPositive, 0) / withSentiment.length);
+      const neu = Math.round(withSentiment.reduce((s, c) => s + c.sentimentNeutral, 0) / withSentiment.length);
+      const neg = Math.round(withSentiment.reduce((s, c) => s + c.sentimentNegative, 0) / withSentiment.length);
       return {
         donutData: [
           { name: 'Negative', value: neg, color: palette.sentiment.negative },
@@ -482,7 +422,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         donutData: SAMPLE_SENTIMENT.map((s) => ({
           name: s.name,
           value: s.value,
-          color: palette.sentiment[s.key as 'positive' | 'neutral' | 'negative'],
+          color: palette.sentiment[s.key],
         })),
         donutIsDemo: true,
         donutCenterLabel: 'POSITIVE',
@@ -493,7 +433,6 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
     return { donutData: [], donutIsDemo: false, donutCenterLabel: '', donutCenterValue: '' };
   }, [donutMode, barChartData, barChartIsDemo, filteredCandidates, palette, useDemoWhenEmpty]);
 
-  // 4. Polling Momentum Trend Data (Chronological across polls)
   const { trendData, trendKeys, trendIsDemo } = useMemo(() => {
     const relevantPolls = polls
       .filter((p) => (!p.positionId || p.positionId === effectivePosId) && p.results.length > 0)
@@ -517,17 +456,11 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
     }
 
     if (useDemoWhenEmpty) {
-      return {
-        trendData: SAMPLE_TREND,
-        trendKeys: ['Candidate A', 'Candidate B', 'Candidate C'],
-        trendIsDemo: true,
-      };
+      return { trendData: SAMPLE_TREND, trendKeys: ['Candidate A', 'Candidate B', 'Candidate C'], trendIsDemo: true };
     }
-
     return { trendData: [], trendKeys: [], trendIsDemo: false };
   }, [polls, effectivePosId, useDemoWhenEmpty]);
 
-  // 5. Radar Data
   const { radarData, radarKeys, radarIsDemo } = useMemo(() => {
     if (indexResults.length > 0) {
       const top = indexResults.slice(0, 3);
@@ -539,45 +472,29 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         });
         return row;
       });
-      return {
-        radarData: rows,
-        radarKeys: top.map((r) => r.candidate.fullName),
-        radarIsDemo: false,
-      };
+      return { radarData: rows, radarKeys: top.map((r) => r.candidate.fullName), radarIsDemo: false };
     }
-
     if (useDemoWhenEmpty) {
-      return {
-        radarData: SAMPLE_RADAR,
-        radarKeys: ['Candidate A', 'Candidate B', 'Candidate C'],
-        radarIsDemo: true,
-      };
+      return { radarData: SAMPLE_RADAR, radarKeys: ['Candidate A', 'Candidate B', 'Candidate C'], radarIsDemo: true };
     }
-
     return { radarData: [], radarKeys: [], radarIsDemo: false };
   }, [indexResults, useDemoWhenEmpty]);
 
-  // 6. Stacked Sentiment Per Candidate
   const { stackedSentimentData, stackedIsDemo } = useMemo(() => {
     const live = filteredCandidates
       .filter((c) => c.socialMentions > 0 || c.sentimentPositive > 0 || c.sentimentNegative > 0)
       .map((c) => ({
         name: c.fullName.split(' ').slice(-1)[0] || c.fullName,
-        mentions: c.socialMentions,
         positive: c.sentimentPositive,
         negative: c.sentimentNegative,
         neutral: c.sentimentNeutral,
       }));
-
     if (live.length > 0) return { stackedSentimentData: live, stackedIsDemo: false };
     if (useDemoWhenEmpty) return { stackedSentimentData: SAMPLE_STACKED_SENTIMENT, stackedIsDemo: true };
     return { stackedSentimentData: [], stackedIsDemo: false };
   }, [filteredCandidates, useDemoWhenEmpty]);
 
-  const handleExportChartPng = async (
-    ref: React.RefObject<HTMLDivElement | null>,
-    chartId: string
-  ) => {
+  const handleExportChartPng = async (ref: React.RefObject<HTMLDivElement | null>, chartId: string) => {
     if (!ref.current) return;
     try {
       setExportingId(chartId);
@@ -630,7 +547,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
 
   return (
     <div className="space-y-8">
-      {/* Top Broadcast Visual Control Bar */}
+      {/* Broadcast Visual Controls */}
       <div className="border-2 border-geotrexx-black p-4 bg-white flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
         <div>
           <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#C8102E] block">
@@ -685,11 +602,8 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* =====================================================================
-          ROW 1: CUE 3 (Vote Share Vertical Bars) + CUE 2 (Sentiment/Share Donut)
-      ===================================================================== */}
+      {/* Row 1: Candidate Vote Share Vertical Bars + Sentiment/Share Donut */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Chart 1: Candidate Vote Share / Comparison Bar Chart (Cue 3) */}
         <div className="lg:col-span-7">
           <ChartCardFrame
             chartId="candidate-vote-share-bar"
@@ -701,7 +615,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                 ? 'GEOTREXX Index™ Composite Score (0–100)'
                 : 'Index™ vs Verified Poll & Ground Appeal'
             }
-            subtitle="Rounded broadcast bars • Hover for exact percentages"
+            subtitle="Rounded broadcast bars • Hover for exact figures"
             darkTheme={darkTheme}
             electionLabel={electionLabel}
             isDemo={barChartIsDemo}
@@ -710,7 +624,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             headerRight={
               <select
                 value={barMetric}
-                onChange={(e) => setBarMetric(e.target.value as any)}
+                onChange={(e) => setBarMetric(e.target.value as 'voteShare' | 'geotrexxIndex' | 'compare')}
                 className="bg-black text-white border border-white/30 px-1.5 py-0.5 text-[9px] font-mono uppercase"
               >
                 <option value="voteShare">Vote Share %</option>
@@ -721,62 +635,19 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           >
             {barChartData.length === 0 ? (
               <p className="text-xs font-mono opacity-60 py-16 text-center">
-                No candidate metrics yet. Enable &quot;Sample Fallback&quot; or log candidates in Tab 2.
+                No candidate metrics yet. Enable Sample Fallback or add candidates in Tab 2.
               </p>
             ) : (
               <div className="h-72 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={barChartData}
-                    margin={{ top: 12, right: 16, left: -6, bottom: 8 }}
-                    barCategoryGap="24%"
-                  >
+                  <BarChart data={barChartData} margin={{ top: 12, right: 16, left: -6, bottom: 8 }} barCategoryGap="24%">
                     <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
-                    <XAxis
-                      dataKey="name"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 12, fill: axisTickColor, fontWeight: 600 }}
-                      dy={8}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 11, fill: yTickColor }}
-                      tickFormatter={(v) => (barMetric === 'voteShare' ? `${v}%` : `${v}`)}
-                    />
-                    <Tooltip
-                      cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }}
-                      contentStyle={tooltipStyle}
-                      formatter={(val: any, name: any) => [
-                        barMetric === 'voteShare' ? `${val}%` : val,
-                        name,
-                      ]}
-                    />
-                    {barMetric === 'compare' && (
-                      <Legend
-                        iconType="circle"
-                        wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }}
-                      />
-                    )}
-                    {barMetric === 'voteShare' && (
-                      <Bar
-                        dataKey="voteShare"
-                        name="Vote Share"
-                        fill={palette.primary}
-                        radius={[8, 8, 2, 2]}
-                        maxBarSize={96}
-                      />
-                    )}
-                    {barMetric === 'geotrexxIndex' && (
-                      <Bar
-                        dataKey="geotrexxIndex"
-                        name="GEOTREXX Index™"
-                        fill={palette.primary}
-                        radius={[8, 8, 2, 2]}
-                        maxBarSize={96}
-                      />
-                    )}
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: axisTickColor, fontWeight: 600 }} dy={8} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => (barMetric === 'voteShare' ? `${v}%` : `${v}`)} />
+                    <Tooltip cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }} contentStyle={tooltipStyle} />
+                    {barMetric === 'compare' && <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />}
+                    {barMetric === 'voteShare' && <Bar dataKey="voteShare" name="Vote Share %" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
+                    {barMetric === 'geotrexxIndex' && <Bar dataKey="geotrexxIndex" name="GEOTREXX Index™" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
                     {barMetric === 'compare' && (
                       <>
                         <Bar dataKey="geotrexxIndex" name="GEOTREXX Index™" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
@@ -791,21 +662,12 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           </ChartCardFrame>
         </div>
 
-        {/* Chart 2: Sentiment / Share Donut Chart (Cue 2) */}
         <div className="lg:col-span-5">
           <ChartCardFrame
             chartId={`consortium-${donutMode}-donut`}
             kicker={donutMode === 'sentiment' ? 'Public Sentiment Mix' : 'Vote Share Distribution'}
-            title={
-              donutMode === 'sentiment'
-                ? 'Electoral Sentiment Breakdown'
-                : 'Candidate Share Proportion'
-            }
-            subtitle={
-              donutMode === 'sentiment'
-                ? 'Distinct from certified voting intention'
-                : 'Relative share among tracked contenders'
-            }
+            title={donutMode === 'sentiment' ? 'Electoral Sentiment Breakdown' : 'Candidate Share Proportion'}
+            subtitle={donutMode === 'sentiment' ? 'Distinct from certified voting intention' : 'Relative share among tracked contenders'}
             darkTheme={darkTheme}
             electionLabel={electionLabel}
             isDemo={donutIsDemo}
@@ -822,9 +684,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             }
           >
             {donutData.length === 0 ? (
-              <p className="text-xs font-mono opacity-60 py-16 text-center">
-                No sentiment records available yet.
-              </p>
+              <p className="text-xs font-mono opacity-60 py-16 text-center">No sentiment records available yet.</p>
             ) : (
               <div className="relative h-72 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
@@ -847,28 +707,16 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                         <Cell key={`cell-${idx}`} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip
-                      contentStyle={tooltipStyle}
-                      formatter={(val: any, name: any) => [`${val}%`, name]}
-                    />
-                    <Legend
-                      iconType="circle"
-                      verticalAlign="bottom"
-                      wrapperStyle={{ fontSize: 12, paddingTop: 6, color: axisTickColor }}
-                    />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Legend iconType="circle" verticalAlign="bottom" wrapperStyle={{ fontSize: 12, paddingTop: 6, color: axisTickColor }} />
                   </PieChart>
                 </ResponsiveContainer>
 
-                {/* Crisp Center KPI Readout */}
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pb-7">
                   <span className="text-[9px] font-mono uppercase tracking-widest text-[#C8102E] font-bold">
                     {donutCenterLabel}
                   </span>
-                  <span
-                    className={`text-2xl font-mono font-black ${
-                      darkTheme ? 'text-white' : 'text-geotrexx-black'
-                    }`}
-                  >
+                  <span className={`text-2xl font-mono font-black ${darkTheme ? 'text-white' : 'text-geotrexx-black'}`}>
                     {donutCenterValue}
                   </span>
                 </div>
@@ -878,11 +726,8 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* =====================================================================
-          ROW 2: CUE 1 (Regional Head-to-Head Grouped Bars) + Polling Trend Area
-      ===================================================================== */}
+      {/* Row 2: Regional Grouped Bars + Polling Momentum Area */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Chart 3: Regional Head-to-Head Grouped Bar Chart (Cue 1) */}
         <ChartCardFrame
           chartId="regional-head-to-head"
           kicker="Regional Battlegrounds"
@@ -901,42 +746,14 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           ) : (
             <div className="h-72 w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={regionalChartData}
-                  margin={{ top: 12, right: 12, left: -12, bottom: 6 }}
-                  barGap={4}
-                  barCategoryGap="18%"
-                >
+                <BarChart data={regionalChartData} margin={{ top: 12, right: 12, left: -12, bottom: 6 }} barGap={4} barCategoryGap="18%">
                   <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
-                  <XAxis
-                    dataKey="region"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: axisTickColor, fontWeight: 600 }}
-                    dy={6}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: yTickColor }}
-                  />
-                  <Tooltip
-                    cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }}
-                    contentStyle={tooltipStyle}
-                    formatter={(val: any, name: any) => [`${val}%`, name]}
-                  />
-                  <Legend
-                    iconType="circle"
-                    wrapperStyle={{ fontSize: 12, paddingTop: 10, color: axisTickColor }}
-                  />
+                  <XAxis dataKey="region" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: axisTickColor, fontWeight: 600 }} dy={6} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} />
+                  <Tooltip cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }} contentStyle={tooltipStyle} />
+                  <Legend iconType="circle" wrapperStyle={{ fontSize: 12, paddingTop: 10, color: axisTickColor }} />
                   {regionalKeys.map((key, idx) => (
-                    <Bar
-                      key={key}
-                      dataKey={key}
-                      name={key}
-                      fill={palette.series[idx % palette.series.length]}
-                      radius={[7, 7, 2, 2]}
-                    />
+                    <Bar key={key} dataKey={key} name={key} fill={palette.series[idx % palette.series.length]} radius={[7, 7, 2, 2]} />
                   ))}
                 </BarChart>
               </ResponsiveContainer>
@@ -944,7 +761,6 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           )}
         </ChartCardFrame>
 
-        {/* Chart 4: Polling Momentum & Trend Line / Area Chart (NEW) */}
         <ChartCardFrame
           chartId="polling-momentum-trend"
           kicker="Longitudinal Tracking"
@@ -967,37 +783,355 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                   <defs>
                     {trendKeys.map((key, idx) => (
                       <linearGradient key={key} id={`grad-${idx}`} x1="0" y1="0" x2="0" y2="1">
-                        <stop
-                          offset="5%"
-                          stopColor={palette.series[idx % palette.series.length]}
-                          stopOpacity={0.35}
-                        />
-                        <stop
-                          offset="95%"
-                          stopColor={palette.series[idx % palette.series.length]}
-                          stopOpacity={0.02}
-                        />
+                        <stop offset="5%" stopColor={palette.series[idx % palette.series.length]} stopOpacity={0.35} />
+                        <stop offset="95%" stopColor={palette.series[idx % palette.series.length]} stopOpacity={0.02} />
                       </linearGradient>
                     ))}
                   </defs>
                   <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
-                  <XAxis
-                    dataKey="date"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: axisTickColor }}
-                    dy={6}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: yTickColor }}
-                    tickFormatter={(v) => `${v}%`}
-                  />
-                  <Tooltip
-                    contentStyle={tooltipStyle}
-                    formatter={(val: any, name: any) => [`${val}%`, name]}
-                  />
-                  <Legend
-                    iconType="circle"
-                    wrapperStyle={{ font
+                  <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: axisTickColor }} dy={6} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />
+                  {trendKeys.map((key, idx) => (
+                    <Area
+                      key={key}
+                      type="monotone"
+                      dataKey={key}
+                      name={key}
+                      stroke={palette.series[idx % palette.series.length]}
+                      strokeWidth={2.5}
+                      fill={`url(#grad-${idx})`}
+                      activeDot={{ r: 5 }}
+                    />
+                  ))}
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartCardFrame>
+      </div>
+
+      {/* Row 3: 7-Dimension Radar + Stacked Candidate Sentiment */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <ChartCardFrame
+          chartId="candidate-radar-profile"
+          kicker="Multi-Variable Profile"
+          title="7-Dimension GEOTREXX Index™ Radar"
+          subtitle="Delegate, Poll, Recognition, Favourability, Ground, Reach & Momentum"
+          darkTheme={darkTheme}
+          electionLabel={electionLabel}
+          isDemo={radarIsDemo}
+          onExport={handleExportChartPng}
+          exportingId={exportingId}
+        >
+          {radarData.length === 0 ? (
+            <p className="text-xs font-mono opacity-60 py-16 text-center">No candidate metrics available yet.</p>
+          ) : (
+            <div className="h-72 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <RadarChart data={radarData} cx="50%" cy="48%" outerRadius="72%">
+                  <PolarGrid stroke={darkTheme ? 'rgba(255,255,255,0.16)' : '#D1D5DB'} />
+                  <PolarAngleAxis dataKey="dimension" tick={{ fontSize: 10, fill: axisTickColor }} />
+                  <PolarRadiusAxis domain={[0, 100]} tick={{ fontSize: 9, fill: yTickColor }} axisLine={false} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  {radarKeys.map((key, idx) => (
+                    <Radar
+                      key={key}
+                      name={key}
+                      dataKey={key}
+                      stroke={palette.series[idx % palette.series.length]}
+                      strokeWidth={2}
+                      fill={palette.series[idx % palette.series.length]}
+                      fillOpacity={0.22}
+                    />
+                  ))}
+                  <Legend iconType="circle" wrapperStyle={{ fontSize: 11, color: axisTickColor }} />
+                </RadarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartCardFrame>
+
+        <ChartCardFrame
+          chartId="candidate-sentiment-stacked"
+          kicker="Media & Social Tone"
+          title="Candidate Sentiment Comparison (Stacked %)"
+          subtitle="Positive vs Neutral vs Negative share across contenders"
+          darkTheme={darkTheme}
+          electionLabel={electionLabel}
+          isDemo={stackedIsDemo}
+          onExport={handleExportChartPng}
+          exportingId={exportingId}
+        >
+          {stackedSentimentData.length === 0 ? (
+            <p className="text-xs font-mono opacity-60 py-16 text-center">No social sentiment records available yet.</p>
+          ) : (
+            <div className="h-72 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={stackedSentimentData} margin={{ top: 12, right: 12, left: -12, bottom: 6 }} barCategoryGap="26%">
+                  <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: axisTickColor, fontWeight: 600 }} />
+                  <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />
+                  <Bar dataKey="positive" stackId="s" name="Positive %" fill={palette.sentiment.positive} />
+                  <Bar dataKey="neutral" stackId="s" name="Neutral %" fill={palette.sentiment.neutral} />
+                  <Bar dataKey="negative" stackId="s" name="Negative %" fill={palette.sentiment.negative} radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartCardFrame>
+      </div>
+
+      {/* GEOTREXX Index Weight Simulator & Leaderboard */}
+      {activeElection && activeWeights && (
+        <div className="border-2 border-geotrexx-black p-5 bg-white">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-geotrexx-black pb-3 mb-4 gap-2">
+            <div>
+              <span className="text-[10px] font-mono font-bold uppercase text-[#C8102E]">
+                Configurable Index Weighting • Missing Data Excluded & Transparently Re-Normalized
+              </span>
+              <p className="text-xs font-mono">
+                Active Weight Sum: <strong>{weightTotal}</strong> (Independent analytical model, not an official election result.)
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={savingWeights || isLocked || !user}
+              onClick={handleSaveWeights}
+              className="px-4 py-1.5 bg-geotrexx-black text-white text-xs font-mono font-bold uppercase hover:bg-[#C8102E] cursor-pointer disabled:opacity-40"
+            >
+              {savingWeights ? 'Saving...' : 'Save Weights to Election'}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
+            {WEIGHT_LABELS.map((dim) => (
+              <div key={dim.key} className="border border-geotrexx-black p-2">
+                <label className="block text-[9px] font-mono font-bold uppercase mb-1">{dim.label}</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={activeWeights[dim.key]}
+                  onChange={(e) =>
+                    setSimWeights({
+                      ...activeWeights,
+                      [dim.key]: Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0)),
+                    })
+                  }
+                  className="w-full border border-geotrexx-black px-2 py-1 text-xs font-mono font-bold"
+                />
+              </div>
+            ))}
+          </div>
+
+          {indexResults.length === 0 ? (
+            <p className="text-xs font-mono text-gray-600">
+              No candidates registered for this position yet. Add candidates in Tab 2 to compute live GEOTREXX Index™ scores.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {indexResults.map((res) => (
+                <div key={res.candidate.id} className="border-2 border-geotrexx-black p-4 bg-white">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-gray-300 pb-2 mb-3">
+                    <div>
+                      <h4 className="text-base font-black uppercase">{res.candidate.fullName}</h4>
+                      <p className="text-[10px] font-mono uppercase">
+                        Data Completeness: <strong>{res.dataCompletenessPct}%</strong> • Confidence:{' '}
+                        <strong className={res.confidenceTier === 'INSUFFICIENT' ? 'text-[#C8102E]' : 'text-geotrexx-black'}>
+                          {res.confidenceTier}
+                        </strong>{' '}
+                        • Confirmed Endorsements: {res.confirmedEndorsements} (Reported: {res.reportedEndorsements})
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] font-mono uppercase block text-[#C8102E] font-bold">GEOTREXX INDEX™</span>
+                      <span className="text-2xl font-mono font-black">
+                        {res.indexScore !== null ? `${res.indexScore.toFixed(1)} / 100` : 'INSUFFICIENT'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-[10px] font-mono">
+                    {res.dimensions.map((d) => (
+                      <div key={d.key} className="border border-gray-300 p-2">
+                        <span className="block font-bold uppercase truncate">{d.label}</span>
+                        <span className="block text-sm font-black mt-0.5">{d.rawScore !== null ? `${d.rawScore}` : 'N/A'}</span>
+                        <span className="block text-[9px] text-gray-600">Cfg {d.configuredWeight} → Eff {d.effectiveWeight}%</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Sufficiency-Gated Election Forecast + Composed Projection Chart */}
+      <div className="border-2 border-geotrexx-black border-l-[10px] border-l-geotrexx-black p-5 bg-white">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-geotrexx-black pb-3 mb-4 gap-3">
+          <div>
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#C8102E] block">
+              Election Forecasting & Scenario Modelling (Sufficiency-Gated)
+            </span>
+            <h3 className="text-lg font-black uppercase font-sans">{forecast.modelName}</h3>
+            <p className="text-[11px] font-mono">
+              Data Cut-Off: {forecast.dataCutoff} • Verified Polls: {forecast.verifiedPollCount} • Verified Field Reports: {forecast.verifiedFieldCount} • Total n = {forecast.totalRespondents.toLocaleString()}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
+            <select
+              value={undecidedMode}
+              onChange={(e) => setUndecidedMode(e.target.value as 'proportional' | 'challenger_heavy' | 'leader_heavy')}
+              className="border border-geotrexx-black px-2.5 py-1 bg-white font-bold uppercase"
+            >
+              <option value="proportional">Undecided: Proportional Split</option>
+              <option value="challenger_heavy">Undecided: Late Challenger Break</option>
+              <option value="leader_heavy">Undecided: Front-Runner Consolidation</option>
+            </select>
+
+            <label className="flex items-center gap-1.5">
+              Turnout Shift: <strong>{turnoutShift > 0 ? `+${turnoutShift}` : turnoutShift}%</strong>
+              <input
+                type="range"
+                min={-10}
+                max={10}
+                value={turnoutShift}
+                onChange={(e) => setTurnoutShift(parseInt(e.target.value, 10))}
+                className="w-24 accent-[#C8102E]"
+              />
+            </label>
+          </div>
+        </div>
+
+        {!forecast.sufficient ? (
+          <div className="border-2 border-[#C8102E] p-4 bg-white">
+            <span className="text-xs font-mono font-black uppercase text-[#C8102E] block mb-1">
+              INSUFFICIENT VERIFIED EVIDENCE — FORECAST WITHHELD
+            </span>
+            <p className="text-xs font-mono text-geotrexx-black">{forecast.reasonIfInsufficient}</p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <ChartCardFrame
+              chartId="forecast-projection-bands"
+              kicker="Scenario Projection"
+              title="Projected Share vs Baseline & Upper Confidence Bound"
+              subtitle={`Undecided: ${undecidedMode.replace(/_/g, ' ')} • Margin: ±${forecast.uncertaintyMarginPct}%`}
+              darkTheme={darkTheme}
+              electionLabel={electionLabel}
+              isDemo={false}
+              onExport={handleExportChartPng}
+              exportingId={exportingId}
+            >
+              <div className="h-64 w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart
+                    data={forecast.candidates.map((c) => ({
+                      name: c.fullName.split(' ').slice(-1)[0] || c.fullName,
+                      baseline: Number(c.baselineSharePct.toFixed(1)),
+                      projected: Number(c.projectedSharePct.toFixed(1)),
+                      upper: Number(c.upperBoundPct.toFixed(1)),
+                    }))}
+                    margin={{ top: 10, right: 16, left: -10, bottom: 6 }}
+                  >
+                    <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: axisTickColor }} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Legend iconType="circle" wrapperStyle={{ fontSize: 11, color: axisTickColor }} />
+                    <Bar dataKey="baseline" name="Baseline %" fill={palette.series[1]} radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="projected" name="Projected %" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
+                    <Line type="monotone" dataKey="upper" name="Upper Bound %" stroke="#C8102E" strokeWidth={2.5} dot={{ r: 4 }} />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            </ChartCardFrame>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs font-mono">
+                <thead>
+                  <tr className="border-b-2 border-geotrexx-black text-[10px] uppercase">
+                    <th className="py-2 pr-3">Candidate</th>
+                    <th className="py-2 pr-3">Baseline %</th>
+                    <th className="py-2 pr-3">Projected Share</th>
+                    <th className="py-2 pr-3">Uncertainty Range</th>
+                    <th className="py-2 pr-3">Official Result</th>
+                    <th className="py-2">Forecast Variance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {forecast.candidates.map((c, idx) => (
+                    <tr key={c.candidateId} className="border-b border-gray-200">
+                      <td className="py-2 pr-3 font-sans font-bold">{c.fullName}</td>
+                      <td className="py-2 pr-3">{c.baselineSharePct.toFixed(1)}%</td>
+                      <td className={`py-2 pr-3 font-black ${idx === 0 ? 'text-[#C8102E]' : 'text-geotrexx-black'}`}>
+                        {c.projectedSharePct.toFixed(1)}%
+                      </td>
+                      <td className="py-2 pr-3">
+                        {c.lowerBoundPct.toFixed(1)}% – {c.upperBoundPct.toFixed(1)}%
+                      </td>
+                      <td className="py-2 pr-3">
+                        {c.officialResultPct !== null ? `${c.officialResultPct.toFixed(1)}%` : 'Pending'}
+                      </td>
+                      <td className="py-2">
+                        {c.varianceFromOfficial !== null
+                          ? `${c.varianceFromOfficial > 0 ? '+' : ''}${c.varianceFromOfficial.toFixed(1)} pts`
+                          : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Regional Enumerator Coverage Table */}
+      <div className="border-2 border-geotrexx-black p-5 bg-white">
+        <span className="text-[10px] font-mono font-bold uppercase text-[#C8102E] block">
+          Verified Enumerator Coverage Table
+        </span>
+        <h4 className="text-sm font-black uppercase mb-3">Regional & Constituency Ground Matrix</h4>
+        {regionalMatrix.length === 0 ? (
+          <p className="text-xs font-mono text-gray-600">
+            Log verified field reports in Tab 4 to populate the full regional coverage breakdown.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs font-mono">
+              <thead>
+                <tr className="border-b-2 border-geotrexx-black text-[10px] uppercase">
+                  <th className="py-1.5 pr-2">Region</th>
+                  <th className="py-1.5 pr-2">Reports / n</th>
+                  <th className="py-1.5">Measured Ground Appeal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {regionalMatrix.map((row) => (
+                  <tr key={row.region} className="border-b border-gray-200">
+                    <td className="py-1.5 pr-2 font-bold">{row.region}</td>
+                    <td className="py-1.5 pr-2">
+                      {row.reportCount} ({row.respondentTotal})
+                    </td>
+                    <td className="py-1.5">
+                      {Object.entries(row.scoresByCandidate)
+                        .map(([name, sc]) => `${name}: ${sc}`)
+                        .join(' • ')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
