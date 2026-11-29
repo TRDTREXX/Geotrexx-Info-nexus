@@ -79,7 +79,6 @@ export async function signOutUser() {
   return signOut(auth);
 }
 
-// Validate connection to Firestore on client startup only
 if (typeof window !== 'undefined') {
   getDocFromServer(doc(db, 'test', 'connection')).catch((error) => {
     if (error instanceof Error && error.message.includes('the client is offline')) {
