@@ -28,7 +28,7 @@ export default function CookieBanner() {
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono">
         <p className="leading-relaxed text-gray-200">
           We use cookies and analytics to improve site performance, measure readership, and support relevant advertising.{' '}
-          <Link href="/privacy-policy" className="text-geotrexx-crimson underline font-bold">
+          <Link href="/privacy" className="text-geotrexx-crimson underline font-bold">
             Privacy Policy
           </Link>
         </p>

@@ -1,3 +1,4 @@
+import CookieBanner from '@/components/CookieBanner'
 import './globals.css'
 import type { Metadata } from 'next'
 import { Public_Sans, Merriweather, JetBrains_Mono } from 'next/font/google'
@@ -152,6 +153,34 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${publicSans.variable} ${merriweather.variable} ${jetbrainsMono.variable} bg-white`}>
       <body className="font-sans bg-white text-geotrexx-black antialiased min-h-screen flex flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'NewsMediaOrganization',
+              name: 'GEOTREXX',
+              url: 'https://www.geotrexx.com',
+              logo: 'https://www.geotrexx.com/geotrexx-logo.png',
+              sameAs: [
+                'https://www.facebook.com/Geotrexx1',
+                'https://youtube.com/@geotrexx_field',
+                'https://www.tiktok.com/@nexus_news_',
+              ],
+              contactPoint: {
+                '@type': 'ContactPoint',
+                email: 'contact@geotrexx.com',
+                telephone: '+233535531860',
+                contactType: 'Editorial News Desk',
+              },
+              potentialAction: {
+                '@type': 'SearchAction',
+                target: 'https://www.geotrexx.com/search?q={search_term_string}',
+                'query-input': 'required name=search_term_string',
+              },
+            }),
+          }}
+        />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-DR60BNWQE5"
           strategy="afterInteractive"
@@ -333,6 +362,7 @@ export default async function RootLayout({
                 <ul className="space-y-2.5 text-xs font-bold uppercase tracking-wider list-none p-0 m-0">
                   <li><Link href="/founders" className="text-gray-300 hover:text-white no-underline">Meet the Founders</Link></li>
                   <li><Link href="/subscribe" className="text-gray-300 hover:text-white no-underline">Advertise With Us</Link></li>
+                  <li><Link href="/contact" className="text-gray-300 hover:text-white no-underline">Contact Us</Link></li>
                 </ul>
               </div>
 
@@ -342,6 +372,7 @@ export default async function RootLayout({
                   <li><Link href="/standards" className="text-gray-300 hover:text-white no-underline">Editorial Standards</Link></li>
                   <li><Link href="/privacy" className="text-gray-300 hover:text-white no-underline">Privacy Policy</Link></li>
                   <li><Link href="/terms" className="text-gray-300 hover:text-white no-underline">Terms of Service</Link></li>
+                  <li><Link href="/disclaimer" className="text-gray-300 hover:text-white no-underline">Editorial Disclaimer</Link></li>
                 </ul>
               </div>
 
@@ -397,6 +428,7 @@ export default async function RootLayout({
             </div>
           </div>
         </footer>
+        <CookieBanner />
       </body>
     </html>
   )
