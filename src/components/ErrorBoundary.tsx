@@ -14,7 +14,6 @@ interface ErrorBoundaryState {
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   declare props: ErrorBoundaryProps;
   declare state: ErrorBoundaryState;
-  declare setState: (state: Partial<ErrorBoundaryState>) => void;
 
   constructor(props: ErrorBoundaryProps) {
     super(props);
