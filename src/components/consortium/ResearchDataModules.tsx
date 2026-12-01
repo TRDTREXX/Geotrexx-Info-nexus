@@ -683,7 +683,7 @@ export const ResearchDataModules: React.FC<Props> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  {poll.results.map((r, i) => (
+                  {[...poll.results].sort((a, b) => b.pct - a.pct).map((r, i) => (
                     <div key={i} className="text-xs">
                       <div className="flex justify-between font-mono font-bold mb-0.5">
                         <span>{r.candidateName}</span>
