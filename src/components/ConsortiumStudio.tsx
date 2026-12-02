@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
@@ -40,6 +40,7 @@ import { computeGeotrexxIndex } from '../services/geotrexxAnalytics';
 import { ElectionSetupAndCandidates } from './consortium/ElectionSetupAndCandidates';
 import { ResearchDataModules } from './consortium/ResearchDataModules';
 import { AnalyticsAndForecastView } from './consortium/AnalyticsAndForecastView';
+import { ImageResourceLocator } from './ImageResourceLocator';
 
 interface ConsortiumStudioProps {
   onBackToHome: () => void;
@@ -54,48 +55,12 @@ type StudioTab =
   | 'analytics'
   | 'card';
 
-const DEFAULT_REPORT_ID = 'GC-INDEX-2026-04';
-const DEFAULT_DATE_STAMP = 'NOVEMBER 2026';
-const DEFAULT_ELECTION_TITLE = 'NPP NATIONAL ANNUAL DELEGATES CONFERENCE';
-const DEFAULT_VENUE = 'BABA YARA SPORTS STADIUM | KUMASI, GHANA';
-const DEFAULT_CONFIDENCE = '95% CONFIDENCE INTERVAL (+/-2.4%)';
-const DEFAULT_METHODOLOGY =
-  'MULTI-VARIABLE DELEGATE, PARLIAMENTARY CAUCUS & FIELD POLLING INDEX';
-
-const createDefaultPortfolios = (): Portfolio[] => [
-  {
-    office: 'GENERAL SECRETARY',
-    status: 'PROJECTED SUPERMAJORITY',
-    volatile: false,
-    metric: '68+ SITTING MPs ALIGNED WITH FRIMPONG',
-    candidates: [
-      { name: 'Justin Kodua Frimpong', pct: 64.7, lead: true, photoUrl: '' },
-      { name: 'Other Contenders / Undecided', pct: 35.3, lead: false, photoUrl: '' },
-    ],
-  },
-  {
-    office: 'NATIONAL CHAIRMAN',
-    status: 'DECISIVE LEAD',
-    volatile: false,
-    metric: 'GRASSROOTS & REGIONAL BLOC CONSOLIDATION',
-    candidates: [
-      { name: 'John Boadu', pct: 46.0, lead: true, photoUrl: '' },
-      { name: 'Nearest Contender', pct: 31.5, lead: false, photoUrl: '' },
-      { name: 'Remaining Field', pct: 22.5, lead: false, photoUrl: '' },
-    ],
-  },
-  {
-    office: 'NATIONAL TREASURER',
-    status: 'VOLATILE | TOO CLOSE TO CALL',
-    volatile: true,
-    metric: 'SWING DELEGATE BLOCS UNDECIDED',
-    candidates: [
-      { name: 'Contender A', pct: 48.2, lead: false, photoUrl: '' },
-      { name: 'Contender B', pct: 47.1, lead: false, photoUrl: '' },
-      { name: 'Undecided', pct: 4.7, lead: false, photoUrl: '' },
-    ],
-  },
-];
+const DEFAULT_REPORT_ID = 'GC-INDEX-2026';
+const DEFAULT_DATE_STAMP = 'DECEMBER 2026';
+const DEFAULT_ELECTION_TITLE = '';
+const DEFAULT_VENUE = '';
+const DEFAULT_CONFIDENCE = '95% CONFIDENCE INTERVAL (+/-2.5%)';
+const DEFAULT_METHODOLOGY = 'DELEGATE POLLING & FIELD TRACKING';
 
 const GeotrexxSealGraphic: React.FC<{ size?: 'sm' | 'lg' }> = ({ size = 'sm' }) => (
   <img
@@ -104,20 +69,25 @@ const GeotrexxSealGraphic: React.FC<{ size?: 'sm' | 'lg' }> = ({ size = 'sm' }) 
     className={`w-full h-full object-cover rounded-full ${size === 'lg' ? 'scale-105' : ''}`}
   />
 );
+
 const STUDIO_TABS: Array<{ id: StudioTab; label: string }> = [
-  { id: 'elections', label: '1. Elections & Overview' },
-  { id: 'candidates', label: '2. Positions & Candidates' },
-  { id: 'polls', label: '3. Polling & Surveys' },
-  { id: 'ground', label: '4. Ground & Endorsements' },
-  { id: 'sources', label: '5. Sources & Social' },
-  { id: 'analytics', label: '6. Analytics, IndexTM & Forecast' },
-  { id: 'card', label: '7. AP Projection Card & Export' },
+  { id: 'elections', label: '1. Election Setup' },
+  { id: 'candidates', label: '2. Offices & Candidates' },
+  { id: 'polls', label: '3. Polls & Numbers' },
+  { id: 'ground', label: '4. Endorsements' },
+  { id: 'sources', label: '5. News & Sources' },
+  { id: 'analytics', label: '6. Charts & Forecast' },
+  { id: 'card', label: '7. Final Card & Export' },
 ];
 
 export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome }) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<StudioTab>('elections');
   const [exporting, setExporting] = useState(false);
+
+  // White / Black theme switch + Party/Organisation Logo
+  const [cardTheme, setCardTheme] = useState<'white' | 'black'>('white');
+  const [orgLogoUrl, setOrgLogoUrl] = useState<string>('');
 
   // Firebase Auth state
   const [user, setUser] = useState<User | null>(null);
@@ -138,14 +108,14 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
   const [endorsements, setEndorsements] = useState<EndorsementRecord[]>([]);
   const [sources, setSources] = useState<ResearchSourceRecord[]>([]);
 
-  // Preserved AP-Style Consortium Report Archive State
+  // Saved Projection Card Archive State
   const [savedReports, setSavedReports] = useState<ConsortiumReportRecord[]>([]);
   const [activeReportDocId, setActiveReportDocId] = useState<string>('');
   const [loadedPortfolioIds, setLoadedPortfolioIds] = useState<string[]>([]);
   const [dbSaving, setDbSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // AP-Style Card Editor State
+  // Clean Card Editor State (No hardcoded NPP demo data)
   const [reportId, setReportId] = useState(DEFAULT_REPORT_ID);
   const [dateStamp, setDateStamp] = useState(DEFAULT_DATE_STAMP);
   const [electionTitle, setElectionTitle] = useState(DEFAULT_ELECTION_TITLE);
@@ -153,7 +123,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
   const [confidence, setConfidence] = useState(DEFAULT_CONFIDENCE);
   const [methodology, setMethodology] = useState(DEFAULT_METHODOLOGY);
   const [reportStatus, setReportStatus] = useState<ReportStatus>('draft');
-  const [portfolios, setPortfolios] = useState<Portfolio[]>(createDefaultPortfolios);
+  const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
 
   if (fatalDbError) {
     throw fatalDbError;
@@ -321,7 +291,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
   // Sync active Firestore Election + verified polls/Index + rights-verified portraits into AP Card
   const handleSyncActiveElectionToCard = () => {
     if (!activeElection) {
-      handleNotice('error', 'SELECT AN ELECTION FIRST TO SYNC INTO THE AP PROJECTION CARD.');
+      handleNotice('error', 'SELECT AN ELECTION FIRST TO SYNC INTO THE FINAL CARD.');
       return;
     }
 
@@ -357,7 +327,6 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
             name: c.fullName,
             pct: Math.round(displayPct * 10) / 10,
             lead: c.isLead,
-            // Enforce Section 3: Only include rights-verified portraits in published projection cards
             photoUrl: c.photoVerified ? c.photoUrl : '',
           };
         })
@@ -390,20 +359,17 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
     setConfidence(
       avgMoe
         ? `95% CONFIDENCE INTERVAL (+/-${avgMoe}%)`
-        : `GEOTREXX INDEXTM ${activeElection.indexVersion.toUpperCase()} | NON-PROBABILITY / COMPOSITE`
+        : `GEOTREXX INDEX ${activeElection.indexVersion.toUpperCase()} | COMPOSITE`
     );
     setMethodology(activeElection.methodology.toUpperCase() || activeElection.researchFramework.toUpperCase());
-    if (syncedPortfolios.length > 0) {
-      setPortfolios(syncedPortfolios);
-    }
+    setPortfolios(syncedPortfolios);
     setActiveTab('card');
     handleNotice(
       'success',
-      `SYNCED "${activeElection.code}" INTO AP PROJECTION CARD (UNVERIFIED PORTRAITS AUTOMATICALLY EXCLUDED).`
+      `SYNCED "${activeElection.code}" INTO FINAL CARD. CLICK "SAVE CARD" TO STORE IT.`
     );
   };
 
-  // Preserved AP-Style Consortium Report handlers
   const handleSelectSavedReport = (docId: string) => {
     setDbNotice(null);
     setConfirmDelete(false);
@@ -417,7 +383,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
       setConfidence(DEFAULT_CONFIDENCE);
       setMethodology(DEFAULT_METHODOLOGY);
       setReportStatus('draft');
-      setPortfolios(createDefaultPortfolios());
+      setPortfolios([]);
       return;
     }
 
@@ -435,11 +401,11 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
 
   const handleSaveToDatabase = async () => {
     if (!user) {
-      handleNotice('error', 'SIGN IN WITH GOOGLE TO SAVE TO FIRESTORE.');
+      handleNotice('error', 'SIGN IN WITH GOOGLE TO SAVE TO DATABASE.');
       return;
     }
     if (isReportLocked) {
-      handleNotice('error', 'THIS REPORT IS ARCHIVED AND LOCKED AGAINST MODIFICATION.');
+      handleNotice('error', 'THIS REPORT IS ARCHIVED AND LOCKED.');
       return;
     }
     try {
@@ -466,8 +432,8 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
       handleNotice(
         'success',
         activeSavedReport
-          ? `UPDATED AP CARD IN DATABASE: ${reportId.trim()}`
-          : `SAVED AP CARD TO DATABASE: ${reportId.trim()}`
+          ? `UPDATED CARD IN DATABASE: ${reportId.trim()}`
+          : `SAVED CARD TO DATABASE: ${reportId.trim()}`
       );
     } catch (err) {
       if (err instanceof Error && err.message.startsWith('{')) setFatalDbError(err);
@@ -487,7 +453,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
       setDbSaving(true);
       await deleteConsortiumReport(activeReportDocId, loadedPortfolioIds);
       handleSelectSavedReport('');
-      handleNotice('success', 'AP PROJECTION REPORT DELETED FROM DATABASE.');
+      handleNotice('success', 'PROJECTION CARD DELETED FROM DATABASE.');
     } catch (err) {
       if (err instanceof Error && err.message.startsWith('{')) setFatalDbError(err);
       else handleNotice('error', err instanceof Error ? err.message : 'Delete failed.');
@@ -538,7 +504,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
       ...next[pIdx],
       candidates: [
         ...next[pIdx].candidates,
-        { name: 'New Candidate', pct: 10.0, lead: false, photoUrl: '' },
+        { name: '', pct: 0, lead: false, photoUrl: '' },
       ],
     };
     setPortfolios(next);
@@ -557,13 +523,13 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
     setPortfolios([
       ...portfolios,
       {
-        office: 'NEW PORTFOLIO / CONSTITUENCY',
+        office: 'NEW OFFICE / RACE',
         status: 'PROJECTED LEAD',
         volatile: false,
         metric: 'FIELD SAMPLE VERIFIED',
         candidates: [
-          { name: 'Candidate A', pct: 54.0, lead: true, photoUrl: '' },
-          { name: 'Candidate B', pct: 46.0, lead: false, photoUrl: '' },
+          { name: '', pct: 50.0, lead: true, photoUrl: '' },
+          { name: '', pct: 50.0, lead: false, photoUrl: '' },
         ],
       },
     ]);
@@ -579,7 +545,10 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
       .filter(Boolean)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase())
-      .join('');
+      .join('') || '?';
+
+  const isDark = cardTheme === 'black';
+  const exportBg = isDark ? '#0D0D0D' : '#FFFFFF';
 
   const handleDownloadPNG = async () => {
     if (!cardRef.current) return;
@@ -587,11 +556,11 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
       setExporting(true);
       const dataUrl = await toPng(cardRef.current, {
         cacheBust: true,
-        pixelRatio: 3,
-        backgroundColor: '#FFFFFF',
+        pixelRatio: 2,
+        backgroundColor: exportBg,
       });
       const link = document.createElement('a');
-      link.download = `${reportId.toLowerCase()}-projection.png`;
+      link.download = `${(reportId || 'geotrexx').toLowerCase()}-${cardTheme}-projection.png`;
       link.href = dataUrl;
       link.click();
     } catch (err) {
@@ -605,23 +574,26 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
     if (!cardRef.current) return;
     try {
       setExporting(true);
-      const dataUrl = await toPng(cardRef.current, {
-        cacheBust: true,
-        pixelRatio: 3,
-        backgroundColor: '#FFFFFF',
-      });
+      const el = cardRef.current;
+      const width = el.scrollWidth;
+      const height = el.scrollHeight;
 
-      const elementWidth = cardRef.current.offsetWidth;
-      const elementHeight = cardRef.current.offsetHeight;
+      const dataUrl = await toPng(el, {
+        cacheBust: true,
+        pixelRatio: 2,
+        width,
+        height,
+        backgroundColor: exportBg,
+      });
 
       const pdf = new jsPDF({
-        orientation: elementHeight > elementWidth ? 'portrait' : 'landscape',
+        orientation: height > width ? 'portrait' : 'landscape',
         unit: 'px',
-        format: [elementWidth, elementHeight],
+        format: [width, height],
       });
 
-      pdf.addImage(dataUrl, 'PNG', 0, 0, elementWidth, elementHeight);
-      pdf.save(`${reportId.toLowerCase()}-briefing.pdf`);
+      pdf.addImage(dataUrl, 'PNG', 0, 0, width, height);
+      pdf.save(`${(reportId || 'geotrexx').toLowerCase()}-${cardTheme}-briefing.pdf`);
     } catch (err) {
       console.error('Failed to export PDF:', err);
     } finally {
@@ -632,10 +604,8 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
   return (
     <div className="min-h-screen bg-white text-geotrexx-black">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-white text-geotrexx-black">
-        {/* =====================================================================
-            GEOTREXX CONSORTIUM MASTER MASTHEAD (Exact Branding Preserved)
-        ===================================================================== */}
-        <div className="border-2 border-geotrexx-black p-5 mb-6 bg-white">
+        {/* MASTER MASTHEAD */}
+        <div className="border-2 border-geotrexx-black p-5 mb-6 bg-white no-print">
           <div className="w-full h-2 bg-geotrexx-black mb-5" />
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b-2 border-geotrexx-black pb-4 mb-4">
             <div className="flex items-center gap-3.5">
@@ -653,7 +623,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
 
               <div>
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-geotrexx-crimson block">
-                  Electoral Intelligence, Research Automation & Decision Desk
+                  Electoral Intelligence & Decision Desk
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight font-sans">
                   GEOTREXX CONSORTIUM STUDIO
@@ -697,7 +667,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                       onClick={handleSyncActiveElectionToCard}
                       className="px-3 py-1.5 bg-geotrexx-crimson text-white text-xs font-mono font-bold uppercase hover:bg-geotrexx-black transition-colors cursor-pointer"
                     >
-                      Sync to AP Card
+                      Sync to Final Card
                     </button>
                   )}
                   <button
@@ -714,7 +684,6 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
             </div>
           </div>
 
-          {/* Brutalist 7-Module Navigation Bar */}
           <div className="flex flex-wrap gap-2">
             {STUDIO_TABS.map((tab) => (
               <button
@@ -752,9 +721,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
           )}
         </div>
 
-        {/* =====================================================================
-            ACTIVE MODULE CONTENT
-        ===================================================================== */}
+        {/* ACTIVE MODULE CONTENT */}
         {(activeTab === 'elections' || activeTab === 'candidates') && (
           <ElectionSetupAndCandidates
             mode={activeTab}
@@ -805,22 +772,42 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
           />
         )}
 
-        {/* =====================================================================
-            TAB 7: PRESERVED ORIGINAL AP-STYLE CONSORTIUM PROJECTION CARD & EXPORT
-        ===================================================================== */}
+        {/* TAB 7: FINAL PROJECTION CARD & EXPORT */}
         {activeTab === 'card' && (
           <div>
-            <div className="border-2 border-geotrexx-black p-6 mb-10 bg-white">
+            <div className="border-2 border-geotrexx-black p-6 mb-10 bg-white no-print">
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b-2 border-geotrexx-black pb-4 mb-6 gap-4">
                 <div>
                   <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-geotrexx-crimson block">
-                    AP-Style Projection Card Studio & Report Archive
+                    Final Projection Card & Export
                   </span>
                   <h2 className="text-xl font-black uppercase font-sans">
-                    Exportable Presentation Graphics (PNG / PDF)
+                    Exportable Graphics (PNG / PDF)
                   </h2>
                 </div>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* White / Black Theme Switcher */}
+                  <div className="inline-flex border-2 border-geotrexx-black text-xs font-mono font-bold uppercase">
+                    <button
+                      type="button"
+                      onClick={() => setCardTheme('white')}
+                      className={`px-3 py-2 cursor-pointer ${
+                        !isDark ? 'bg-geotrexx-black text-white' : 'bg-white text-geotrexx-black'
+                      }`}
+                    >
+                      White Card
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCardTheme('black')}
+                      className={`px-3 py-2 cursor-pointer ${
+                        isDark ? 'bg-geotrexx-black text-white' : 'bg-white text-geotrexx-black'
+                      }`}
+                    >
+                      Black Card
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={addPortfolio}
@@ -835,7 +822,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                     disabled={exporting}
                     className="px-5 py-2 bg-geotrexx-black text-white text-xs font-mono font-bold uppercase tracking-widest hover:bg-geotrexx-crimson transition-colors cursor-pointer"
                   >
-                    {exporting ? 'Exporting...' : 'Download PNG Card'}
+                    {exporting ? 'Exporting...' : 'Download PNG'}
                   </button>
                   <button
                     type="button"
@@ -843,25 +830,25 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                     disabled={exporting}
                     className="px-5 py-2 bg-geotrexx-crimson text-white text-xs font-mono font-bold uppercase tracking-widest hover:bg-geotrexx-black transition-colors cursor-pointer"
                   >
-                    {exporting ? 'Exporting...' : 'Download PDF Brief'}
+                    {exporting ? 'Exporting...' : 'Download Full PDF'}
                   </button>
                 </div>
               </div>
 
-              {/* Preserved /consortiumReports Archive Bar */}
+              {/* Saved Cards Archive Bar */}
               {user && (
                 <div className="border-2 border-geotrexx-black p-4 mb-6 bg-white">
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                     <div className="sm:col-span-5">
                       <label className="block text-[10px] font-mono font-bold uppercase mb-1">
-                        Saved AP Projection Cards ({savedReports.length})
+                        Saved Projection Cards ({savedReports.length})
                       </label>
                       <select
                         value={activeReportDocId}
                         onChange={(e) => handleSelectSavedReport(e.target.value)}
                         className="w-full border border-geotrexx-black px-3 py-1.5 text-xs font-mono bg-white"
                       >
-                        <option value="">+ New Unsaved Projection Card</option>
+                        <option value="">+ New Blank Projection Card</option>
                         {savedReports.map((r) => (
                           <option key={r.id} value={r.id}>
                             [{r.status.toUpperCase()}] {r.reportId} - {r.electionTitle}
@@ -871,7 +858,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                     </div>
                     <div className="sm:col-span-3">
                       <label className="block text-[10px] font-mono font-bold uppercase mb-1">
-                        Approval Status
+                        Status
                       </label>
                       <select
                         value={reportStatus}
@@ -916,10 +903,20 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                 </div>
               )}
 
+              {/* Organisation / Party Logo Resource Locator */}
+              <div className="mb-6">
+                <ImageResourceLocator
+                  label="Party / Organisation Logo (Shows on Card Header)"
+                  value={orgLogoUrl}
+                  onChange={setOrgLogoUrl}
+                  placeholder="Paste party/organisation logo link or upload from PC..."
+                />
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                   <label className="block text-[10px] font-mono font-bold uppercase mb-1">
-                    Report ID
+                    Card ID
                   </label>
                   <input
                     value={reportId}
@@ -931,7 +928,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                 </div>
                 <div>
                   <label className="block text-[10px] font-mono font-bold uppercase mb-1">
-                    Date Stamp
+                    Date
                   </label>
                   <input
                     value={dateStamp}
@@ -943,7 +940,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                 </div>
                 <div>
                   <label className="block text-[10px] font-mono font-bold uppercase mb-1">
-                    Confidence / Margin
+                    Error Margin / Note
                   </label>
                   <input
                     value={confidence}
@@ -958,25 +955,27 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
                   <label className="block text-[10px] font-mono font-bold uppercase mb-1">
-                    Election / Event Title
+                    Election Title
                   </label>
                   <input
                     value={electionTitle}
                     maxLength={BLUEPRINT_LIMITS.electionTitleMax}
                     disabled={isReportLocked}
                     onChange={(e) => setElectionTitle(e.target.value)}
+                    placeholder="e.g. 2026 NDC NATIONAL EXECUTIVE ELECTIONS"
                     className="w-full border border-geotrexx-black px-3 py-1.5 text-xs font-bold"
                   />
                 </div>
                 <div>
                   <label className="block text-[10px] font-mono font-bold uppercase mb-1">
-                    Venue / Geographic Scope
+                    Organisation / Location
                   </label>
                   <input
                     value={venue}
                     maxLength={BLUEPRINT_LIMITS.venueMax}
                     disabled={isReportLocked}
                     onChange={(e) => setVenue(e.target.value)}
+                    placeholder="e.g. ACCRA, GHANA"
                     className="w-full border border-geotrexx-black px-3 py-1.5 text-xs font-mono"
                   />
                 </div>
@@ -984,7 +983,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
 
               <div className="mb-6">
                 <label className="block text-[10px] font-mono font-bold uppercase mb-1">
-                  Methodology Footnote
+                  How Data Was Collected (Footnote)
                 </label>
                 <input
                   value={methodology}
@@ -996,164 +995,175 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
               </div>
 
               {/* Races & Candidates Editor */}
-              <div className="space-y-4">
-                {portfolios.map((p, pIdx) => (
-                  <div key={p.id || pIdx} className="border-2 border-geotrexx-black p-4 bg-white">
-                    <div className="flex justify-between items-center mb-3 pb-2 border-b border-gray-300">
-                      <span className="text-xs font-mono font-bold uppercase text-geotrexx-crimson">
-                        Race #{pIdx + 1}
-                      </span>
-                      <div className="flex items-center gap-4">
-                        <label className="flex items-center gap-1.5 text-xs font-mono font-bold uppercase cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={p.volatile}
-                            disabled={isReportLocked}
-                            onChange={(e) => {
-                              const next = [...portfolios];
-                              next[pIdx] = { ...next[pIdx], volatile: e.target.checked };
-                              setPortfolios(next);
-                            }}
-                          />
-                          Volatile / Too Close
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => addCandidate(pIdx)}
-                          disabled={isReportLocked}
-                          className="text-[11px] font-mono font-bold uppercase px-2 py-0.5 border border-geotrexx-black hover:bg-geotrexx-black hover:text-white cursor-pointer"
-                        >
-                          + Candidate
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removePortfolio(pIdx)}
-                          disabled={isReportLocked}
-                          className="text-[11px] font-mono font-bold uppercase text-geotrexx-crimson hover:underline cursor-pointer"
-                        >
-                          Remove Race
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
-                      <input
-                        value={p.office}
-                        disabled={isReportLocked}
-                        onChange={(e) => {
-                          const next = [...portfolios];
-                          next[pIdx] = { ...next[pIdx], office: e.target.value };
-                          setPortfolios(next);
-                        }}
-                        className="border border-geotrexx-black px-2.5 py-1.5 text-xs font-black uppercase"
-                        placeholder="Office / Constituency"
-                      />
-                      <input
-                        value={p.status}
-                        disabled={isReportLocked}
-                        onChange={(e) => {
-                          const next = [...portfolios];
-                          next[pIdx] = { ...next[pIdx], status: e.target.value };
-                          setPortfolios(next);
-                        }}
-                        className="border border-geotrexx-black px-2.5 py-1.5 text-xs font-mono uppercase"
-                        placeholder="Status Badge"
-                      />
-                      <input
-                        value={p.metric}
-                        disabled={isReportLocked}
-                        onChange={(e) => {
-                          const next = [...portfolios];
-                          next[pIdx] = { ...next[pIdx], metric: e.target.value };
-                          setPortfolios(next);
-                        }}
-                        className="border border-geotrexx-black px-2.5 py-1.5 text-xs font-mono uppercase"
-                        placeholder="Key Alignment Signal"
-                      />
-                    </div>
-
-                    <div className="space-y-3">
-                      {p.candidates.map((c, cIdx) => (
-                        <div
-                          key={cIdx}
-                          className="flex flex-wrap items-center gap-2 border border-gray-200 p-2 bg-white"
-                        >
-                          <input
-                            value={c.name}
-                            disabled={isReportLocked}
-                            onChange={(e) => updateCandidate(pIdx, cIdx, 'name', e.target.value)}
-                            className="flex-1 min-w-[160px] border border-geotrexx-black px-2.5 py-1 text-xs font-bold"
-                            placeholder="Candidate Name"
-                          />
-                          <input
-                            type="number"
-                            step="0.1"
-                            min={0}
-                            max={100}
-                            disabled={isReportLocked}
-                            value={c.pct}
-                            onChange={(e) =>
-                              updateCandidate(pIdx, cIdx, 'pct', parseFloat(e.target.value) || 0)
-                            }
-                            className="w-20 border border-geotrexx-black px-2.5 py-1 text-xs font-mono font-bold"
-                            placeholder="%"
-                          />
-                          <label className="px-2.5 py-1 border border-geotrexx-black bg-geotrexx-black text-white hover:bg-geotrexx-crimson text-[10px] font-mono font-bold uppercase tracking-wider cursor-pointer transition-colors">
-                            {c.photoUrl ? 'Change Photo' : '+ Upload Photo'}
-                            <input
-                              type="file"
-                              accept="image/*"
-                              disabled={isReportLocked}
-                              onChange={(e) => handlePortraitUpload(pIdx, cIdx, e)}
-                              className="hidden"
-                            />
-                          </label>
-                          <input
-                            value={c.photoUrl?.startsWith('data:') ? '' : c.photoUrl || ''}
-                            disabled={isReportLocked}
-                            onChange={(e) => updateCandidate(pIdx, cIdx, 'photoUrl', e.target.value)}
-                            className="w-36 border border-geotrexx-black px-2 py-1 text-[11px] font-mono"
-                            placeholder="or /photo.png"
-                          />
-                          {c.photoUrl && (
-                            <button
-                              type="button"
-                              onClick={() => updateCandidate(pIdx, cIdx, 'photoUrl', '')}
-                              className="text-[10px] font-mono uppercase text-geotrexx-crimson hover:underline cursor-pointer"
-                            >
-                              Clear Photo
-                            </button>
-                          )}
-                          <label className="flex items-center gap-1 text-[11px] font-mono font-bold uppercase px-2 cursor-pointer">
+              {portfolios.length === 0 ? (
+                <div className="border-2 border-dashed border-gray-400 p-6 text-center text-xs font-mono uppercase text-gray-600">
+                  No races on this card yet. Click &quot;Sync to Final Card&quot; at the top right or click &quot;+ Add Race&quot;.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {portfolios.map((p, pIdx) => (
+                    <div key={p.id || pIdx} className="border-2 border-geotrexx-black p-4 bg-white">
+                      <div className="flex justify-between items-center mb-3 pb-2 border-b border-gray-300">
+                        <span className="text-xs font-mono font-bold uppercase text-geotrexx-crimson">
+                          Race #{pIdx + 1}
+                        </span>
+                        <div className="flex items-center gap-4">
+                          <label className="flex items-center gap-1.5 text-xs font-mono font-bold uppercase cursor-pointer">
                             <input
                               type="checkbox"
-                              checked={c.lead}
+                              checked={p.volatile}
                               disabled={isReportLocked}
-                              onChange={(e) => updateCandidate(pIdx, cIdx, 'lead', e.target.checked)}
+                              onChange={(e) => {
+                                const next = [...portfolios];
+                                next[pIdx] = { ...next[pIdx], volatile: e.target.checked };
+                                setPortfolios(next);
+                              }}
                             />
-                            Crimson Lead
+                            Too Close To Call
                           </label>
                           <button
                             type="button"
+                            onClick={() => addCandidate(pIdx)}
                             disabled={isReportLocked}
-                            onClick={() => removeCandidate(pIdx, cIdx)}
-                            className="text-xs font-mono text-gray-500 hover:text-geotrexx-crimson px-1 cursor-pointer"
+                            className="text-[11px] font-mono font-bold uppercase px-2 py-0.5 border border-geotrexx-black hover:bg-geotrexx-black hover:text-white cursor-pointer"
                           >
-                            âœ|
+                            + Candidate
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removePortfolio(pIdx)}
+                            disabled={isReportLocked}
+                            className="text-[11px] font-mono font-bold uppercase text-geotrexx-crimson hover:underline cursor-pointer"
+                          >
+                            Remove Race
                           </button>
                         </div>
-                      ))}
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                        <input
+                          value={p.office}
+                          disabled={isReportLocked}
+                          onChange={(e) => {
+                            const next = [...portfolios];
+                            next[pIdx] = { ...next[pIdx], office: e.target.value };
+                            setPortfolios(next);
+                          }}
+                          className="border border-geotrexx-black px-2.5 py-1.5 text-xs font-black uppercase"
+                          placeholder="Office / Position"
+                        />
+                        <input
+                          value={p.status}
+                          disabled={isReportLocked}
+                          onChange={(e) => {
+                            const next = [...portfolios];
+                            next[pIdx] = { ...next[pIdx], status: e.target.value };
+                            setPortfolios(next);
+                          }}
+                          className="border border-geotrexx-black px-2.5 py-1.5 text-xs font-mono uppercase"
+                          placeholder="Status Badge"
+                        />
+                        <input
+                          value={p.metric}
+                          disabled={isReportLocked}
+                          onChange={(e) => {
+                            const next = [...portfolios];
+                            next[pIdx] = { ...next[pIdx], metric: e.target.value };
+                            setPortfolios(next);
+                          }}
+                          className="border border-geotrexx-black px-2.5 py-1.5 text-xs font-mono uppercase"
+                          placeholder="Key Signal"
+                        />
+                      </div>
+
+                      <div className="space-y-3">
+                        {p.candidates.map((c, cIdx) => (
+                          <div
+                            key={cIdx}
+                            className="flex flex-wrap items-center gap-2 border border-gray-200 p-2 bg-white"
+                          >
+                            <input
+                              value={c.name}
+                              disabled={isReportLocked}
+                              onChange={(e) => updateCandidate(pIdx, cIdx, 'name', e.target.value)}
+                              className="flex-1 min-w-[160px] border border-geotrexx-black px-2.5 py-1 text-xs font-bold"
+                              placeholder="Candidate Full Name"
+                            />
+                            <input
+                              type="number"
+                              step="0.1"
+                              min={0}
+                              max={100}
+                              disabled={isReportLocked}
+                              value={c.pct}
+                              onChange={(e) =>
+                                updateCandidate(pIdx, cIdx, 'pct', parseFloat(e.target.value) || 0)
+                              }
+                              className="w-20 border border-geotrexx-black px-2.5 py-1 text-xs font-mono font-bold"
+                              placeholder="%"
+                            />
+                            <label className="px-2.5 py-1 border border-geotrexx-black bg-geotrexx-black text-white hover:bg-geotrexx-crimson text-[10px] font-mono font-bold uppercase tracking-wider cursor-pointer transition-colors">
+                              {c.photoUrl ? 'Change Photo' : '+ Upload Photo'}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={isReportLocked}
+                                onChange={(e) => handlePortraitUpload(pIdx, cIdx, e)}
+                                className="hidden"
+                              />
+                            </label>
+                            <input
+                              value={c.photoUrl?.startsWith('data:') ? '' : c.photoUrl || ''}
+                              disabled={isReportLocked}
+                              onChange={(e) => updateCandidate(pIdx, cIdx, 'photoUrl', e.target.value)}
+                              className="w-36 border border-geotrexx-black px-2 py-1 text-[11px] font-mono"
+                              placeholder="or paste image link"
+                            />
+                            {c.photoUrl && (
+                              <button
+                                type="button"
+                                onClick={() => updateCandidate(pIdx, cIdx, 'photoUrl', '')}
+                                className="text-[10px] font-mono uppercase text-geotrexx-crimson hover:underline cursor-pointer"
+                              >
+                                Clear Photo
+                              </button>
+                            )}
+                            <label className="flex items-center gap-1 text-[11px] font-mono font-bold uppercase px-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={c.lead}
+                                disabled={isReportLocked}
+                                onChange={(e) => updateCandidate(pIdx, cIdx, 'lead', e.target.checked)}
+                              />
+                              Crimson Lead
+                            </label>
+                            <button
+                              type="button"
+                              disabled={isReportLocked}
+                              onClick={() => removeCandidate(pIdx, cIdx)}
+                              className="text-xs font-mono font-bold text-gray-500 hover:text-geotrexx-crimson px-2 cursor-pointer"
+                              title="Remove Candidate"
+                            >
+                              X
+                            </button>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {/* EXPORTABLE AP-STYLE CONSORTIUM CARD (Exact Original Branding & Layout) */}
+            {/* EXPORTABLE PROJECTION CARD (Supports White & Black Theme + Party Logo) */}
             <div className="overflow-x-auto">
               <div
                 ref={cardRef}
-                className="relative overflow-hidden w-full max-w-[920px] mx-auto border-[3px] border-geotrexx-black p-8 md:p-12 bg-white text-geotrexx-black"
+                className={`relative overflow-hidden w-full max-w-[920px] mx-auto border-[3px] p-8 md:p-12 projection-card ${
+                  isDark
+                    ? 'bg-[#0D0D0D] text-white border-white'
+                    : 'bg-white text-geotrexx-black border-geotrexx-black'
+                }`}
               >
                 <div
                   aria-hidden="true"
@@ -1162,23 +1172,53 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                   <img
                     src="/geotrexx-logo.png"
                     alt=""
-                    className="w-80 h-80 object-contain rounded-full opacity-[0.05] grayscale"
+                    className={`w-80 h-80 object-contain rounded-full grayscale ${
+                      isDark ? 'opacity-[0.06]' : 'opacity-[0.05]'
+                    }`}
                   />
                 </div>
-                <div className="relative z-10 w-full h-2.5 bg-geotrexx-black mb-6" />
+                <div
+                  className={`relative z-10 w-full h-2.5 mb-6 ${
+                    isDark ? 'bg-geotrexx-crimson' : 'bg-geotrexx-black'
+                  }`}
+                />
 
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end border-b-2 border-geotrexx-black pb-5 mb-6 gap-4">
+                <div
+                  className={`relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-end border-b-2 pb-5 mb-6 gap-4 ${
+                    isDark ? 'border-neutral-700' : 'border-geotrexx-black'
+                  }`}
+                >
                   <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-full border-2 border-geotrexx-black p-0.5 bg-white flex items-center justify-center shrink-0">
+                    <div
+                      className={`w-16 h-16 rounded-full border-2 p-0.5 bg-white flex items-center justify-center shrink-0 ${
+                        isDark ? 'border-white' : 'border-geotrexx-black'
+                      }`}
+                    >
                       <div className="w-full h-full rounded-full border-2 border-geotrexx-crimson overflow-hidden bg-white flex items-center justify-center">
                         <GeotrexxSealGraphic size="lg" />
                       </div>
                     </div>
+
+                    {orgLogoUrl && (
+                      <div className="w-14 h-14 border border-neutral-400 bg-white p-1 flex items-center justify-center shrink-0">
+                        <img
+                          src={orgLogoUrl}
+                          alt="Party Logo"
+                          crossOrigin="anonymous"
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                    )}
+
                     <div>
                       <span className="text-xs font-mono font-bold uppercase tracking-widest text-geotrexx-crimson block mb-1">
                         Electoral Intelligence & Decision Desk | {dateStamp}
                       </span>
-                      <h2 className="text-3xl md:text-5xl font-black tracking-tighter uppercase text-geotrexx-black leading-none font-sans">
+                      <h2
+                        className={`text-3xl md:text-5xl font-black tracking-tighter uppercase leading-none font-sans ${
+                          isDark ? 'text-white' : 'text-geotrexx-black'
+                        }`}
+                      >
                         GEOTREXX CONSORTIUM
                       </h2>
                     </div>
@@ -1188,42 +1228,78 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                     <span className="inline-block bg-geotrexx-crimson text-white text-xs font-mono font-bold uppercase tracking-widest px-3 py-1 mb-1">
                       {reportId}
                     </span>
-                    <p className="text-[11px] font-mono uppercase tracking-widest text-geotrexx-black font-bold">
+                    <p
+                      className={`text-[11px] font-mono uppercase tracking-widest font-bold ${
+                        isDark ? 'text-neutral-300' : 'text-geotrexx-black'
+                      }`}
+                    >
                       {confidence}
                     </p>
                   </div>
                 </div>
 
-                <div className="mb-8">
-                  <h3 className="text-2xl md:text-3xl font-black uppercase text-geotrexx-black leading-tight mb-1 font-sans">
-                    {electionTitle}
+                <div className="relative z-10 mb-8">
+                  <h3
+                    className={`text-2xl md:text-3xl font-black uppercase leading-tight mb-1 font-sans ${
+                      isDark ? 'text-white' : 'text-geotrexx-black'
+                    }`}
+                  >
+                    {electionTitle || 'ELECTION PROJECTION'}
                   </h3>
-                  <p className="text-xs font-mono font-bold uppercase tracking-widest text-geotrexx-black">
-                    {venue}
-                  </p>
+                  {venue && (
+                    <p
+                      className={`text-xs font-mono font-bold uppercase tracking-widest ${
+                        isDark ? 'text-neutral-300' : 'text-geotrexx-black'
+                      }`}
+                    >
+                      {venue}
+                    </p>
+                  )}
                 </div>
 
-                <div className="space-y-6">
+                <div className="relative z-10 space-y-6">
                   {portfolios.map((portfolio, idx) => (
                     <div
                       key={portfolio.id || idx}
-                      className={`border-2 border-geotrexx-black border-l-[10px] p-6 bg-white ${
-                        portfolio.volatile ? 'border-l-geotrexx-black' : 'border-l-geotrexx-crimson'
+                      className={`border-2 border-l-[10px] p-6 poll-card ${
+                        isDark
+                          ? 'bg-[#161616] border-neutral-700'
+                          : 'bg-white border-geotrexx-black'
+                      } ${
+                        portfolio.volatile
+                          ? isDark
+                            ? 'border-l-white'
+                            : 'border-l-geotrexx-black'
+                          : 'border-l-geotrexx-crimson'
                       }`}
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-geotrexx-black pb-3 mb-5 gap-2">
+                      <div
+                        className={`flex flex-col sm:flex-row sm:items-center justify-between border-b pb-3 mb-5 gap-2 ${
+                          isDark ? 'border-neutral-700' : 'border-geotrexx-black'
+                        }`}
+                      >
                         <div>
-                          <h4 className="text-xl font-black uppercase tracking-wide text-geotrexx-black font-sans">
+                          <h4
+                            className={`text-xl font-black uppercase tracking-wide font-sans ${
+                              isDark ? 'text-white' : 'text-geotrexx-black'
+                            }`}
+                          >
                             {portfolio.office}
                           </h4>
-                          <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-geotrexx-black mt-0.5">
-                            INTEL SIGNAL: {portfolio.metric}
+                          <p
+                            className={`text-[11px] font-mono font-bold uppercase tracking-wider mt-0.5 ${
+                              isDark ? 'text-neutral-300' : 'text-geotrexx-black'
+                            }`}
+                          >
+                            KEY SIGNAL: {portfolio.metric}
                           </p>
                         </div>
                         <span
                           className={`text-[10px] font-mono font-bold uppercase tracking-widest px-3 py-1 self-start sm:self-center ${
                             portfolio.volatile
-                              ? 'bg-geotrexx-black text-white'
+                              ? isDark
+                                ? 'bg-white text-black'
+                                : 'bg-geotrexx-black text-white'
                               : 'bg-geotrexx-crimson text-white'
                           }`}
                         >
@@ -1236,7 +1312,11 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                           <div key={cIdx} className="flex items-center gap-4">
                             <div
                               className={`w-14 h-14 rounded-full border-2 p-0.5 bg-white flex items-center justify-center shrink-0 ${
-                                cand.lead ? 'border-geotrexx-crimson' : 'border-geotrexx-black'
+                                cand.lead
+                                  ? 'border-geotrexx-crimson'
+                                  : isDark
+                                    ? 'border-white'
+                                    : 'border-geotrexx-black'
                               }`}
                             >
                               <div className="w-full h-full rounded-full border border-geotrexx-black overflow-hidden bg-white flex items-center justify-center">
@@ -1261,21 +1341,39 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
 
                             <div className="flex-1">
                               <div className="flex justify-between items-baseline mb-1.5">
-                                <span className="text-base md:text-lg font-bold text-geotrexx-black">
-                                  {cand.name}
+                                <span
+                                  className={`text-base md:text-lg font-bold ${
+                                    isDark ? 'text-white' : 'text-geotrexx-black'
+                                  }`}
+                                >
+                                  {cand.name || 'Unnamed Candidate'}
                                 </span>
                                 <span
                                   className={`text-lg md:text-xl font-mono font-black ${
-                                    cand.lead ? 'text-geotrexx-crimson' : 'text-geotrexx-black'
+                                    cand.lead
+                                      ? 'text-geotrexx-crimson'
+                                      : isDark
+                                        ? 'text-white'
+                                        : 'text-geotrexx-black'
                                   }`}
                                 >
                                   {cand.pct.toFixed(1)}%
                                 </span>
                               </div>
-                              <div className="w-full h-5 border border-geotrexx-black bg-white p-0.5">
+                              <div
+                                className={`w-full h-5 border p-0.5 ${
+                                  isDark
+                                    ? 'border-neutral-600 bg-[#0D0D0D]'
+                                    : 'border-geotrexx-black bg-white'
+                                }`}
+                              >
                                 <div
                                   className={`h-full ${
-                                    cand.lead ? 'bg-geotrexx-crimson' : 'bg-geotrexx-black'
+                                    cand.lead
+                                      ? 'bg-geotrexx-crimson'
+                                      : isDark
+                                        ? 'bg-white'
+                                        : 'bg-geotrexx-black'
                                   }`}
                                   style={{ width: `${Math.min(100, Math.max(0, cand.pct))}%` }}
                                 />
@@ -1288,7 +1386,13 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                   ))}
                 </div>
 
-                <div className="mt-8 pt-4 border-t-2 border-geotrexx-black flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-geotrexx-black">
+                <div
+                  className={`relative z-10 mt-8 pt-4 border-t-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-[10px] font-mono uppercase tracking-wider ${
+                    isDark
+                      ? 'border-neutral-700 text-neutral-300'
+                      : 'border-geotrexx-black text-geotrexx-black'
+                  }`}
+                >
                   <span>METHODOLOGY: {methodology}</span>
                   <span className="font-bold text-geotrexx-crimson">
                     GEOTREXX CONSORTIUM | ACCRA
