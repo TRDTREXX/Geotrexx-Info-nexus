@@ -229,7 +229,7 @@ export default async function SearchDatabasePage({
                   <span className="text-[10px] font-black uppercase tracking-widest text-geotrexx-crimson">
                     {String(article.category).toUpperCase()}
                     {article.subsection
-                      ? ` • ${String(article.subsection).replace(/-/g, ' ').toUpperCase()}`
+                      ? ` | ${String(article.subsection).replace(/-/g, ' ').toUpperCase()}`
                       : ''}
                   </span>
                   <span className="text-[10px] font-mono font-bold text-geotrexx-black">

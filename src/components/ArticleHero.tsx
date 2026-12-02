@@ -100,7 +100,7 @@ export default function ArticleHero({ article }: ArticleHeroProps) {
             <span className="font-bold text-geotrexx-black">By {authorName}</span>
             {formattedDate && (
               <>
-                <span>•</span>
+                <span>|</span>
                 <time dateTime={article.publishedAt}>{formattedDate}</time>
               </>
             )}

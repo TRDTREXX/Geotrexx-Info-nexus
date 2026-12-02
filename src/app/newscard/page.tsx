@@ -29,7 +29,7 @@ export default function NewscardStudioPage() {
   const [bodyText, setBodyText] = useState(
     "Thomas Oduro, a 21-year-old Ghanaian, has been fatally stabbed on Lordship Lane in Haringey, North London. The Metropolitan Police have launched a murder investigation into the incident, which occurred on Friday evening. No arrests have been made."
   );
-  const [footerLeft, setFooterLeft] = useState("GEOTREXX NEWS • INTERNATIONAL");
+  const [footerLeft, setFooterLeft] = useState("GEOTREXX NEWS | INTERNATIONAL");
   const [footerRight, setFooterRight] = useState("CRIME & JUSTICE");
   const [socialHandle, setSocialHandle] = useState("@geotrexx");
 
@@ -78,7 +78,7 @@ export default function NewscardStudioPage() {
     setTagText((found.category || "NEWS").toUpperCase());
     setHeadlineText((found.title || "").toUpperCase());
     setBodyText(found.summary || "");
-    setFooterLeft(`GEOTREXX NEWS • ${(found.category || "DESK").toUpperCase()}`);
+    setFooterLeft(`GEOTREXX NEWS | ${(found.category || "DESK").toUpperCase()}`);
     setFooterRight((found.subsection || "BREAKING REPORT").toUpperCase());
     if (found.imageUrl) {
       setBgPhoto(found.imageUrl);
@@ -277,7 +277,7 @@ export default function NewscardStudioPage() {
 
         <div className="mb-4">
           <label className="block text-[10px] font-mono font-bold uppercase mb-1">
-            Headline (headline_text — Auto-uppercase)
+            Headline (headline_text - Auto-uppercase)
           </label>
           <input
             value={headlineText}
@@ -301,7 +301,7 @@ export default function NewscardStudioPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div>
             <label className="block text-[10px] font-mono font-bold uppercase mb-1">
-              Bottom Crimson Bar — Left Text
+              Bottom Crimson Bar - Left Text
             </label>
             <input
               value={footerLeft}
@@ -311,7 +311,7 @@ export default function NewscardStudioPage() {
           </div>
           <div>
             <label className="block text-[10px] font-mono font-bold uppercase mb-1">
-              Bottom Crimson Bar — Right Subdesk
+              Bottom Crimson Bar - Right Subdesk
             </label>
             <input
               value={footerRight}

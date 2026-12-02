@@ -279,7 +279,7 @@ export default async function Home() {
               <span className="text-[11px] font-mono font-bold uppercase text-geotrexx-black">
                 {leadArticle.subLabel}
               </span>
-              <span className="text-xs text-geotrexx-black">•</span>
+              <span className="text-xs text-geotrexx-black">|</span>
               <span className="text-[11px] font-mono text-geotrexx-black uppercase font-bold">
                 {leadArticle.formattedDate}
               </span>
@@ -379,7 +379,7 @@ export default async function Home() {
                 </h2>
                 <div className="flex items-center gap-3 text-[10px] font-mono font-bold uppercase">
                   <Link href="/category/ghana" className="text-geotrexx-black hover:text-geotrexx-crimson no-underline">Ghana</Link>
-                  <span>•</span>
+                  <span>|</span>
                   <Link href="/category/politics" className="text-geotrexx-black hover:text-geotrexx-crimson no-underline">Politics</Link>
                 </div>
               </div>
@@ -396,7 +396,7 @@ export default async function Home() {
                 <div className="p-5">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-[10px] font-black uppercase tracking-widest text-geotrexx-crimson">
-                      {ghanaLead.deskLabel} • {ghanaLead.subLabel}
+                      {ghanaLead.deskLabel} | {ghanaLead.subLabel}
                     </span>
                     <span className="text-[10px] font-mono text-gray-600">
                       {ghanaLead.formattedDate}
@@ -449,7 +449,7 @@ export default async function Home() {
                 </h2>
                 <div className="flex items-center gap-3 text-[10px] font-mono font-bold uppercase">
                   <Link href="/category/world" className="text-geotrexx-black hover:text-geotrexx-crimson no-underline">World</Link>
-                  <span>•</span>
+                  <span>|</span>
                   <Link href="/category/business" className="text-geotrexx-black hover:text-geotrexx-crimson no-underline">Business & Tech</Link>
                 </div>
               </div>
@@ -466,7 +466,7 @@ export default async function Home() {
                 <div className="p-5">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-[10px] font-black uppercase tracking-widest text-geotrexx-crimson">
-                      {worldLead.deskLabel} • {worldLead.subLabel}
+                      {worldLead.deskLabel} | {worldLead.subLabel}
                     </span>
                     <span className="text-[10px] font-mono text-gray-600">
                       {worldLead.formattedDate}

@@ -43,7 +43,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         <div className="max-w-3xl mx-auto my-12 border-2 border-geotrexx-black p-8 bg-white text-geotrexx-black">
           <div className="w-full h-2 bg-geotrexx-crimson mb-4" />
           <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-geotrexx-crimson block mb-1">
-            GEOTREXX CONSORTIUM • DATABASE GUARD
+            GEOTREXX CONSORTIUM | DATABASE GUARD
           </span>
           <h2 className="text-xl font-black uppercase mb-3">Database Operation Interrupted</h2>
           <p className="text-xs font-mono border border-geotrexx-black p-3 mb-5 break-words">

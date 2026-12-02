@@ -57,8 +57,8 @@ type StudioTab =
 const DEFAULT_REPORT_ID = 'GC-INDEX-2026-04';
 const DEFAULT_DATE_STAMP = 'NOVEMBER 2026';
 const DEFAULT_ELECTION_TITLE = 'NPP NATIONAL ANNUAL DELEGATES CONFERENCE';
-const DEFAULT_VENUE = 'BABA YARA SPORTS STADIUM â€¢ KUMASI, GHANA';
-const DEFAULT_CONFIDENCE = '95% CONFIDENCE INTERVAL (Â±2.4%)';
+const DEFAULT_VENUE = 'BABA YARA SPORTS STADIUM | KUMASI, GHANA';
+const DEFAULT_CONFIDENCE = '95% CONFIDENCE INTERVAL (+/-2.4%)';
 const DEFAULT_METHODOLOGY =
   'MULTI-VARIABLE DELEGATE, PARLIAMENTARY CAUCUS & FIELD POLLING INDEX';
 
@@ -86,7 +86,7 @@ const createDefaultPortfolios = (): Portfolio[] => [
   },
   {
     office: 'NATIONAL TREASURER',
-    status: 'VOLATILE â€¢ TOO CLOSE TO CALL',
+    status: 'VOLATILE | TOO CLOSE TO CALL',
     volatile: true,
     metric: 'SWING DELEGATE BLOCS UNDECIDED',
     candidates: [
@@ -110,7 +110,7 @@ const STUDIO_TABS: Array<{ id: StudioTab; label: string }> = [
   { id: 'polls', label: '3. Polling & Surveys' },
   { id: 'ground', label: '4. Ground & Endorsements' },
   { id: 'sources', label: '5. Sources & Social' },
-  { id: 'analytics', label: '6. Analytics, Indexâ„¢ & Forecast' },
+  { id: 'analytics', label: '6. Analytics, IndexTM & Forecast' },
   { id: 'card', label: '7. AP Projection Card & Export' },
 ];
 
@@ -384,13 +384,13 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
     setElectionTitle(activeElection.name.toUpperCase());
     setVenue(
       `${activeElection.organisation.toUpperCase()}${
-        activeElection.regionScope ? ` â€¢ ${activeElection.regionScope.toUpperCase()}` : ''
+        activeElection.regionScope ? ` | ${activeElection.regionScope.toUpperCase()}` : ''
       }`
     );
     setConfidence(
       avgMoe
-        ? `95% CONFIDENCE INTERVAL (Â±${avgMoe}%)`
-        : `GEOTREXX INDEXâ„¢ ${activeElection.indexVersion.toUpperCase()} â€¢ NON-PROBABILITY / COMPOSITE`
+        ? `95% CONFIDENCE INTERVAL (+/-${avgMoe}%)`
+        : `GEOTREXX INDEXTM ${activeElection.indexVersion.toUpperCase()} | NON-PROBABILITY / COMPOSITE`
     );
     setMethodology(activeElection.methodology.toUpperCase() || activeElection.researchFramework.toUpperCase());
     if (syncedPortfolios.length > 0) {
@@ -686,7 +686,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                     ) : (
                       elections.map((el) => (
                         <option key={el.id} value={el.id}>
-                          {el.code} â€” {el.name}
+                          {el.code} - {el.name}
                         </option>
                       ))
                     )}
@@ -864,7 +864,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                         <option value="">+ New Unsaved Projection Card</option>
                         {savedReports.map((r) => (
                           <option key={r.id} value={r.id}>
-                            [{r.status.toUpperCase()}] {r.reportId} â€” {r.electionTitle}
+                            [{r.status.toUpperCase()}] {r.reportId} - {r.electionTitle}
                           </option>
                         ))}
                       </select>
@@ -1139,7 +1139,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                             onClick={() => removeCandidate(pIdx, cIdx)}
                             className="text-xs font-mono text-gray-500 hover:text-geotrexx-crimson px-1 cursor-pointer"
                           >
-                            âœ•
+                            âœ|
                           </button>
                         </div>
                       ))}
@@ -1176,7 +1176,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                     </div>
                     <div>
                       <span className="text-xs font-mono font-bold uppercase tracking-widest text-geotrexx-crimson block mb-1">
-                        Electoral Intelligence & Decision Desk â€¢ {dateStamp}
+                        Electoral Intelligence & Decision Desk | {dateStamp}
                       </span>
                       <h2 className="text-3xl md:text-5xl font-black tracking-tighter uppercase text-geotrexx-black leading-none font-sans">
                         GEOTREXX CONSORTIUM
@@ -1291,7 +1291,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                 <div className="mt-8 pt-4 border-t-2 border-geotrexx-black flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-geotrexx-black">
                   <span>METHODOLOGY: {methodology}</span>
                   <span className="font-bold text-geotrexx-crimson">
-                    GEOTREXX CONSORTIUM â€¢ ACCRA
+                    GEOTREXX CONSORTIUM | ACCRA
                   </span>
                 </div>
               </div>

@@ -11,7 +11,7 @@ export default function ContactPage() {
     <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 bg-white text-geotrexx-black font-serif">
       <div className="border-b-4 border-geotrexx-black pb-4 mb-8">
         <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-geotrexx-crimson block mb-1">
-          GEOTREXX MEDIA GROUP • OFFICIAL CHANNELS
+          GEOTREXX MEDIA GROUP | OFFICIAL CHANNELS
         </span>
         <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight font-sans">
           Contact the News Desk
@@ -45,7 +45,7 @@ export default function ContactPage() {
             </span>
             <p className="text-sm font-bold text-geotrexx-black mb-2">+233 53 553 1860</p>
             <p className="text-[11px] text-gray-600">
-              Monday – Saturday, 08:00 – 18:00 GMT (Accra).
+              Monday - Saturday, 08:00 - 18:00 GMT (Accra).
             </p>
           </div>
         </div>

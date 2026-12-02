@@ -34,7 +34,7 @@ export default function SiteNavigation({ tickerText }: { tickerText?: string }) 
   ];
 
   // Uses the live headlines from layout.tsx, or falls back to this default text
-  const breakingNewsText = tickerText || "OFFICIAL: CRISTIANO RONALDO CONFIRMS NEXT CAREER MOVE • GHANA SUPREME COURT DELIVERS LANDMARK RULING ON DECENTRALIZATION • NEW PARLIAMENTARY FISCAL BILL PROPOSED";
+  const breakingNewsText = tickerText || "OFFICIAL: CRISTIANO RONALDO CONFIRMS NEXT CAREER MOVE | GHANA SUPREME COURT DELIVERS LANDMARK RULING ON DECENTRALIZATION | NEW PARLIAMENTARY FISCAL BILL PROPOSED";
 
   return (
     <header className="w-full bg-white dark:bg-[#121826] shadow-sm sticky top-0 z-40 transition-colors duration-300">

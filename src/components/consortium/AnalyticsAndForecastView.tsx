@@ -154,7 +154,7 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
     <div className="flex flex-col">
       <div className="flex items-center justify-between bg-geotrexx-black text-white px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider">
         <span className="truncate pr-2">
-          {kicker} {isDemo ? '• PREVIEW DATA' : '• LIVE DB'}
+          {kicker} {isDemo ? '| PREVIEW DATA' : '| LIVE DB'}
         </span>
         <div className="flex items-center gap-2 shrink-0">
           {headerRight}
@@ -528,7 +528,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         indexWeights: simWeights,
         indexVersion: nextVersion,
       });
-      onNotice('success', `SAVED GEOTREXX INDEX™ MODEL WEIGHTS (${nextVersion}).`);
+      onNotice('success', `SAVED GEOTREXX INDEXTM MODEL WEIGHTS (${nextVersion}).`);
     } catch (err) {
       if (err instanceof Error && err.message.startsWith('{')) onFatalError(err);
       else onNotice('error', err instanceof Error ? err.message : 'Failed to save weights.');
@@ -538,7 +538,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   };
 
   const electionLabel = activeElection
-    ? `${activeElection.code} • ${activeElection.name}${activePosition ? ` • ${activePosition.title}` : ''}`
+    ? `${activeElection.code} | ${activeElection.name}${activePosition ? ` | ${activePosition.title}` : ''}`
     : 'GEOTREXX CONSORTIUM VISUAL DESK';
 
   const weightTotal = activeWeights
@@ -551,7 +551,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       <div className="border-2 border-geotrexx-black p-4 bg-white flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
         <div>
           <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#C8102E] block">
-            GEOTREXX Broadcast Visual Engine & Index™ {activeElection ? `(${activeElection.indexVersion})` : ''}
+            GEOTREXX Broadcast Visual Engine & IndexTM {activeElection ? `(${activeElection.indexVersion})` : ''}
           </span>
           <h3 className="text-lg font-black uppercase font-sans">
             Exportable Charts, Regional Comparisons, Sentiment Donuts & Forecasts
@@ -612,10 +612,10 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               barMetric === 'voteShare'
                 ? 'Projected Vote Share by Candidate (%)'
                 : barMetric === 'geotrexxIndex'
-                ? 'GEOTREXX Index™ Composite Score (0–100)'
-                : 'Index™ vs Verified Poll & Ground Appeal'
+                ? 'GEOTREXX IndexTM Composite Score (0-100)'
+                : 'IndexTM vs Verified Poll & Ground Appeal'
             }
-            subtitle="Rounded broadcast bars • Hover for exact figures"
+            subtitle="Rounded broadcast bars | Hover for exact figures"
             darkTheme={darkTheme}
             electionLabel={electionLabel}
             isDemo={barChartIsDemo}
@@ -628,7 +628,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                 className="bg-black text-white border border-white/30 px-1.5 py-0.5 text-[9px] font-mono uppercase"
               >
                 <option value="voteShare">Vote Share %</option>
-                <option value="geotrexxIndex">Index™ Score</option>
+                <option value="geotrexxIndex">IndexTM Score</option>
                 <option value="compare">3-Metric Compare</option>
               </select>
             }
@@ -647,10 +647,10 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                     <Tooltip cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }} contentStyle={tooltipStyle} />
                     {barMetric === 'compare' && <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />}
                     {barMetric === 'voteShare' && <Bar dataKey="voteShare" name="Vote Share %" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
-                    {barMetric === 'geotrexxIndex' && <Bar dataKey="geotrexxIndex" name="GEOTREXX Index™" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
+                    {barMetric === 'geotrexxIndex' && <Bar dataKey="geotrexxIndex" name="GEOTREXX IndexTM" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
                     {barMetric === 'compare' && (
                       <>
-                        <Bar dataKey="geotrexxIndex" name="GEOTREXX Index™" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="geotrexxIndex" name="GEOTREXX IndexTM" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
                         <Bar dataKey="verifiedPoll" name="Verified Poll %" fill={palette.series[1]} radius={[6, 6, 0, 0]} />
                         <Bar dataKey="groundAppeal" name="Ground Appeal" fill={palette.series[2]} radius={[6, 6, 0, 0]} />
                       </>
@@ -817,7 +817,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         <ChartCardFrame
           chartId="candidate-radar-profile"
           kicker="Multi-Variable Profile"
-          title="7-Dimension GEOTREXX Index™ Radar"
+          title="7-Dimension GEOTREXX IndexTM Radar"
           subtitle="Delegate, Poll, Recognition, Favourability, Ground, Reach & Momentum"
           darkTheme={darkTheme}
           electionLabel={electionLabel}
@@ -891,7 +891,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-geotrexx-black pb-3 mb-4 gap-2">
             <div>
               <span className="text-[10px] font-mono font-bold uppercase text-[#C8102E]">
-                Configurable Index Weighting • Missing Data Excluded & Transparently Re-Normalized
+                Configurable Index Weighting | Missing Data Excluded & Transparently Re-Normalized
               </span>
               <p className="text-xs font-mono">
                 Active Weight Sum: <strong>{weightTotal}</strong> (Independent analytical model, not an official election result.)
@@ -930,7 +930,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
 
           {indexResults.length === 0 ? (
             <p className="text-xs font-mono text-gray-600">
-              No candidates registered for this position yet. Add candidates in Tab 2 to compute live GEOTREXX Index™ scores.
+              No candidates registered for this position yet. Add candidates in Tab 2 to compute live GEOTREXX IndexTM scores.
             </p>
           ) : (
             <div className="space-y-4">
@@ -940,15 +940,15 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                     <div>
                       <h4 className="text-base font-black uppercase">{res.candidate.fullName}</h4>
                       <p className="text-[10px] font-mono uppercase">
-                        Data Completeness: <strong>{res.dataCompletenessPct}%</strong> • Confidence:{' '}
+                        Data Completeness: <strong>{res.dataCompletenessPct}%</strong> | Confidence:{' '}
                         <strong className={res.confidenceTier === 'INSUFFICIENT' ? 'text-[#C8102E]' : 'text-geotrexx-black'}>
                           {res.confidenceTier}
                         </strong>{' '}
-                        • Confirmed Endorsements: {res.confirmedEndorsements} (Reported: {res.reportedEndorsements})
+                        | Confirmed Endorsements: {res.confirmedEndorsements} (Reported: {res.reportedEndorsements})
                       </p>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] font-mono uppercase block text-[#C8102E] font-bold">GEOTREXX INDEX™</span>
+                      <span className="text-[10px] font-mono uppercase block text-[#C8102E] font-bold">GEOTREXX INDEXTM</span>
                       <span className="text-2xl font-mono font-black">
                         {res.indexScore !== null ? `${res.indexScore.toFixed(1)} / 100` : 'INSUFFICIENT'}
                       </span>
@@ -980,7 +980,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             </span>
             <h3 className="text-lg font-black uppercase font-sans">{forecast.modelName}</h3>
             <p className="text-[11px] font-mono">
-              Data Cut-Off: {forecast.dataCutoff} • Verified Polls: {forecast.verifiedPollCount} • Verified Field Reports: {forecast.verifiedFieldCount} • Total n = {forecast.totalRespondents.toLocaleString()}
+              Data Cut-Off: {forecast.dataCutoff} | Verified Polls: {forecast.verifiedPollCount} | Verified Field Reports: {forecast.verifiedFieldCount} | Total n = {forecast.totalRespondents.toLocaleString()}
             </p>
           </div>
 
@@ -1012,7 +1012,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         {!forecast.sufficient ? (
           <div className="border-2 border-[#C8102E] p-4 bg-white">
             <span className="text-xs font-mono font-black uppercase text-[#C8102E] block mb-1">
-              INSUFFICIENT VERIFIED EVIDENCE — FORECAST WITHHELD
+              INSUFFICIENT VERIFIED EVIDENCE - FORECAST WITHHELD
             </span>
             <p className="text-xs font-mono text-geotrexx-black">{forecast.reasonIfInsufficient}</p>
           </div>
@@ -1022,7 +1022,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               chartId="forecast-projection-bands"
               kicker="Scenario Projection"
               title="Projected Share vs Baseline & Upper Confidence Bound"
-              subtitle={`Undecided: ${undecidedMode.replace(/_/g, ' ')} • Margin: ±${forecast.uncertaintyMarginPct}%`}
+              subtitle={`Undecided: ${undecidedMode.replace(/_/g, ' ')} | Margin: +/-${forecast.uncertaintyMarginPct}%`}
               darkTheme={darkTheme}
               electionLabel={electionLabel}
               isDemo={false}
@@ -1074,7 +1074,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                         {c.projectedSharePct.toFixed(1)}%
                       </td>
                       <td className="py-2 pr-3">
-                        {c.lowerBoundPct.toFixed(1)}% – {c.upperBoundPct.toFixed(1)}%
+                        {c.lowerBoundPct.toFixed(1)}% - {c.upperBoundPct.toFixed(1)}%
                       </td>
                       <td className="py-2 pr-3">
                         {c.officialResultPct !== null ? `${c.officialResultPct.toFixed(1)}%` : 'Pending'}
@@ -1082,7 +1082,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                       <td className="py-2">
                         {c.varianceFromOfficial !== null
                           ? `${c.varianceFromOfficial > 0 ? '+' : ''}${c.varianceFromOfficial.toFixed(1)} pts`
-                          : '—'}
+                          : '-'}
                       </td>
                     </tr>
                   ))}
@@ -1123,7 +1123,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                     <td className="py-1.5">
                       {Object.entries(row.scoresByCandidate)
                         .map(([name, sc]) => `${name}: ${sc}`)
-                        .join(' • ')}
+                        .join(' | ')}
                     </td>
                   </tr>
                 ))}

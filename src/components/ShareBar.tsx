@@ -97,7 +97,7 @@ export default function ShareBar({
       <div className="flex items-center divide-x divide-gray-300 text-[11px] font-mono font-bold uppercase tracking-widest">
         <a
           href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-            `${title} — ${currentUrl}`
+            `${title} - ${currentUrl}`
           )}`}
           target="_blank"
           rel="noopener noreferrer"

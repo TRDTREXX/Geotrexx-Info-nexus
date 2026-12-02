@@ -171,7 +171,7 @@ export default async function AuthorDashboardPage({ params }: { params: Promise<
                 Desks Covered
               </span>
               <span className="text-xs font-mono font-bold uppercase text-geotrexx-crimson block mt-1">
-                {desksCovered.length > 0 ? desksCovered.join(' • ') : 'NEWSROOM'}
+                {desksCovered.length > 0 ? desksCovered.join(' | ') : 'NEWSROOM'}
               </span>
             </div>
           </div>
@@ -213,7 +213,7 @@ export default async function AuthorDashboardPage({ params }: { params: Promise<
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <span className="text-[10px] font-black uppercase tracking-widest text-geotrexx-crimson">
                   {String(article.category).toUpperCase()}
-                  {article.subsection ? ` • ${String(article.subsection).replace(/-/g, ' ').toUpperCase()}` : ''}
+                  {article.subsection ? ` | ${String(article.subsection).replace(/-/g, ' ').toUpperCase()}` : ''}
                 </span>
                 <span className="text-[10px] font-mono font-bold text-geotrexx-black">
                   {article.formattedDate}

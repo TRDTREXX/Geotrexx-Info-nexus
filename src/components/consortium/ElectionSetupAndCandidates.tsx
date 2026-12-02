@@ -51,7 +51,7 @@ const UPGRADE_COVERAGE_MATRIX = [
   { module: 'Polling & Survey Engine + Non-Probability MOE Guard', original: 'Not present', upgraded: 'Full methodology disclosure; auto-blocks MOE on convenience polls' },
   { module: 'Ground Appeal & Delegate Intelligence', original: 'Single static text line', upgraded: 'Enumerator field reports by region/branch + verification queue' },
   { module: 'Endorsement & Influence Tracking', original: 'Not present', upgraded: 'Confirmed / Reported / Unverified / Denied / Withdrawn ledger' },
-  { module: 'GEOTREXX Index™ & Sufficiency-Gated Forecasting', original: 'Manual percentages only', upgraded: 'Configurable weights, missing-data guard, scenario & official variance' },
+  { module: 'GEOTREXX IndexTM & Sufficiency-Gated Forecasting', original: 'Manual percentages only', upgraded: 'Configurable weights, missing-data guard, scenario & official variance' },
   { module: 'Source Verification & Social API Connectors', original: 'Not present', upgraded: 'Tiered evidence ledger + honest connector credential specs' },
   { module: 'AP-Style Projection Card & PNG/PDF Export', original: 'Standalone local card', upgraded: '100% preserved + 1-click sync from any Firestore election' },
 ];
@@ -450,15 +450,15 @@ export const ElectionSetupAndCandidates: React.FC<Props> = ({
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-geotrexx-black pb-4 mb-4">
               <div>
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-geotrexx-crimson block">
-                  {activeElection.code} • {getCategoryPreset(activeElection.category).sector} •{' '}
+                  {activeElection.code} | {getCategoryPreset(activeElection.category).sector} |{' '}
                   {getCategoryPreset(activeElection.category).label}
                 </span>
                 <h2 className="text-xl font-black uppercase text-geotrexx-black font-sans">
                   {activeElection.name}
                 </h2>
                 <p className="text-xs font-mono text-geotrexx-black mt-0.5">
-                  {activeElection.organisation} • {activeElection.country}
-                  {activeElection.regionScope ? ` • ${activeElection.regionScope}` : ''}
+                  {activeElection.organisation} | {activeElection.country}
+                  {activeElection.regionScope ? ` | ${activeElection.regionScope}` : ''}
                 </p>
               </div>
 
@@ -696,7 +696,7 @@ export const ElectionSetupAndCandidates: React.FC<Props> = ({
                     setNewCampaignPeriod(e.target.value);
                     setNewNominationPeriod(e.target.value);
                   }}
-                  placeholder="Oct – Nov 2026"
+                  placeholder="Oct - Nov 2026"
                   className="w-full border border-geotrexx-black px-2.5 py-1.5 text-xs font-mono"
                 />
               </div>
@@ -752,7 +752,7 @@ export const ElectionSetupAndCandidates: React.FC<Props> = ({
         {/* Original vs Master Brief Upgrade Alignment Matrix */}
         <div className="border-2 border-geotrexx-black p-5 bg-white">
           <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-geotrexx-crimson block mb-1">
-            Architecture Audit • Original Studio vs Master Upgrade Brief
+            Architecture Audit | Original Studio vs Master Upgrade Brief
           </span>
           <h3 className="text-base font-black uppercase font-sans mb-4">
             Upgraded Module Coverage Status
@@ -860,7 +860,7 @@ export const ElectionSetupAndCandidates: React.FC<Props> = ({
                   <div>
                     <h4 className="text-sm font-black uppercase">{pos.title}</h4>
                     <p className="text-[10px] font-mono uppercase text-geotrexx-crimson font-bold">
-                      {pos.callStatus} • {posCandCount} Candidate(s)
+                      {pos.callStatus} | {posCandCount} Candidate(s)
                     </p>
                     {pos.intelSignal && (
                       <p className="text-[10px] font-mono mt-0.5">{pos.intelSignal}</p>
@@ -1060,7 +1060,7 @@ export const ElectionSetupAndCandidates: React.FC<Props> = ({
           {/* Research Performance Indicators (Blank = Unmeasured / Excluded from Index) */}
           <div className="border border-geotrexx-black p-3 bg-white">
             <span className="block text-[10px] font-mono font-bold uppercase text-geotrexx-crimson mb-2">
-              Measured Research Indicators (Leave Blank if Unmeasured — Never Treated as Zero)
+              Measured Research Indicators (Leave Blank if Unmeasured - Never Treated as Zero)
             </span>
             <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
               <div>
@@ -1240,7 +1240,7 @@ export const ElectionSetupAndCandidates: React.FC<Props> = ({
                       <h4 className="text-base font-black text-geotrexx-black">{c.fullName}</h4>
                       <p className="text-[11px] font-mono text-gray-700">
                         {c.affiliation || 'Independent'}
-                        {c.constituencyRegion ? ` • ${c.constituencyRegion}` : ''}
+                        {c.constituencyRegion ? ` | ${c.constituencyRegion}` : ''}
                       </p>
                     </div>
                     <div className="flex gap-2 shrink-0">

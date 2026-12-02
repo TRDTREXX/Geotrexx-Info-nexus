@@ -101,7 +101,7 @@ export const ResearchDataModules: React.FC<Props> = ({
   const [pollSampleSize, setPollSampleSize] = useState(1200);
   const [pollSampling, setPollSampling] = useState<SamplingMethod>('stratified_probability');
   const [pollCollection, setPollCollection] = useState<CollectionMethod>('face_to_face_capi');
-  const [pollGeo, setPollGeo] = useState('National • All 16 Regions');
+  const [pollGeo, setPollGeo] = useState('National | All 16 Regions');
   const [pollStart, setPollStart] = useState(new Date().toISOString().slice(0, 10));
   const [pollEnd, setPollEnd] = useState(new Date().toISOString().slice(0, 10));
   const [pollResponseRate, setPollResponseRate] = useState('72');
@@ -509,7 +509,7 @@ export const ResearchDataModules: React.FC<Props> = ({
                 />
               </div>
               <div>
-                <label className="block text-[9px] font-mono uppercase">Margin of Error ±%</label>
+                <label className="block text-[9px] font-mono uppercase">Margin of Error +/-%</label>
                 <input
                   type="number"
                   step="0.1"
@@ -565,7 +565,7 @@ export const ResearchDataModules: React.FC<Props> = ({
             {/* Candidate Preference Share Inputs */}
             <div className="border border-geotrexx-black p-3">
               <span className="block text-[10px] font-mono font-bold uppercase text-geotrexx-crimson mb-2">
-                Candidate Preference Shares (%) — Position Candidates ({pollPosCandidates.length})
+                Candidate Preference Shares (%) - Position Candidates ({pollPosCandidates.length})
               </span>
               {pollPosCandidates.length === 0 ? (
                 <p className="text-xs font-mono text-gray-600">
@@ -644,8 +644,8 @@ export const ResearchDataModules: React.FC<Props> = ({
                     </span>
                     <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-geotrexx-crimson text-white">
                       {poll.isProbabilitySample
-                        ? `PROBABILITY • ±${poll.marginOfError}% (${poll.confidenceLevel}% CI)`
-                        : 'NON-PROBABILITY • NO MOE APPLICABLE'}
+                        ? `PROBABILITY | +/-${poll.marginOfError}% (${poll.confidenceLevel}% CI)`
+                        : 'NON-PROBABILITY | NO MOE APPLICABLE'}
                     </span>
                     <span className="text-[10px] font-mono uppercase px-2 py-0.5 border border-geotrexx-black">
                       n = {poll.sampleSize.toLocaleString()}
@@ -653,11 +653,11 @@ export const ResearchDataModules: React.FC<Props> = ({
                   </div>
                   <h4 className="text-base font-black uppercase">{poll.title}</h4>
                   <p className="text-[11px] font-mono text-gray-700">
-                    Org: {poll.researchOrg} •{' '}
+                    Org: {poll.researchOrg} |{' '}
                     {poll.commissionedBy
                       ? `Commissioned by ${poll.commissionedBy}`
                       : 'Independent Research'}{' '}
-                    • Fieldwork: {poll.fieldworkStart} to {poll.fieldworkEnd}
+                    | Fieldwork: {poll.fieldworkStart} to {poll.fieldworkEnd}
                   </p>
                 </div>
 
@@ -698,8 +698,8 @@ export const ResearchDataModules: React.FC<Props> = ({
                     </div>
                   ))}
                   <p className="text-[10px] font-mono text-gray-700 pt-1">
-                    Undecided: {poll.undecidedPct}% • Refused: {poll.refusedPct}%
-                    {poll.responseRate >= 0 ? ` • Response Rate: ${poll.responseRate}%` : ''}
+                    Undecided: {poll.undecidedPct}% | Refused: {poll.refusedPct}%
+                    {poll.responseRate >= 0 ? ` | Response Rate: ${poll.responseRate}%` : ''}
                   </p>
                 </div>
                 <div className="text-[11px] font-mono space-y-1 border-l border-gray-300 pl-3">
@@ -710,7 +710,7 @@ export const ResearchDataModules: React.FC<Props> = ({
                     <strong>Coverage:</strong> {poll.geographicCoverage}
                   </p>
                   <p>
-                    <strong>Mode:</strong> {poll.collectionMethod.replace(/_/g, ' ')} •{' '}
+                    <strong>Mode:</strong> {poll.collectionMethod.replace(/_/g, ' ')} |{' '}
                     {poll.samplingMethod.replace(/_/g, ' ')}
                   </p>
                   {poll.weightingMethod && (
@@ -913,12 +913,12 @@ export const ResearchDataModules: React.FC<Props> = ({
                         {f.constituencyOrBranch ? ` (${f.constituencyOrBranch})` : ''}
                       </td>
                       <td className="py-2 pr-2">
-                        {f.researchMethod.replace(/_/g, ' ')} • {f.enumeratorId}
+                        {f.researchMethod.replace(/_/g, ' ')} | {f.enumeratorId}
                       </td>
                       <td className="py-2 pr-2">{f.respondentCount}</td>
                       <td className="py-2 pr-2 font-bold">
                         {f.groundAppealScore}/100
-                        {f.delegateAlignmentPct >= 0 ? ` • ${f.delegateAlignmentPct}% del.` : ''}
+                        {f.delegateAlignmentPct >= 0 ? ` | ${f.delegateAlignmentPct}% del.` : ''}
                       </td>
                       <td className="py-2 pr-2 uppercase">
                         <span
@@ -1217,14 +1217,14 @@ export const ResearchDataModules: React.FC<Props> = ({
                       {s.reliabilityTier.replace(/_/g, ' ')}
                     </span>
                     <span className="text-[10px] font-mono uppercase border border-geotrexx-black px-1.5 py-0.5 mr-2">
-                      {s.platform} • {s.sentiment}
+                      {s.platform} | {s.sentiment}
                     </span>
                     <span className="text-[10px] font-mono font-bold uppercase text-geotrexx-crimson">
                       {s.verificationStatus}
                     </span>
                     <h4 className="font-bold text-sm mt-1">{s.title}</h4>
                     <p className="text-[11px] font-mono text-gray-700">
-                      {s.publisher} • {s.candidateName} • {s.publishedDate} •{' '}
+                      {s.publisher} | {s.candidateName} | {s.publishedDate} |{' '}
                       <a
                         href={s.url}
                         target="_blank"

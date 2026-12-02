@@ -11,7 +11,7 @@ export default function EditorialStandardsPage() {
       <header className="border-b-2 border-slate-900 pb-6 mb-8">
         <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#8b0000]">Governance & Ethics</span>
         <h1 className="font-headline text-4xl font-black text-slate-950 mt-2">Editorial Guidelines & Code of Conduct</h1>
-        <p className="text-sm font-mono text-slate-500 mt-2">GEOTREXX Media Group Institutional Charter • Revised August 2026</p>
+        <p className="text-sm font-mono text-slate-500 mt-2">GEOTREXX Media Group Institutional Charter | Revised August 2026</p>
       </header>
 
       <div className="prose prose-lg max-w-none font-serif text-slate-800 space-y-6">

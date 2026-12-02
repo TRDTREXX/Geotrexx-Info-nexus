@@ -35,7 +35,7 @@ export default function Header() {
             <span>{currentDate}</span>
           </div>
           <div className="hidden md:block">
-            GEOTREXX MEDIA GROUP • INDEPENDENT JOURNALISM
+            GEOTREXX MEDIA GROUP | INDEPENDENT JOURNALISM
           </div>
         </div>
       </div>
@@ -50,7 +50,7 @@ export default function Header() {
             GEOTREXX
           </h1>
           <p className="text-xs md:text-sm font-bold tracking-[0.25em] uppercase text-gray-500 mt-2">
-            Unbiased • Accurate • Authoritative
+            Unbiased | Accurate | Authoritative
           </p>
         </Link>
       </div>

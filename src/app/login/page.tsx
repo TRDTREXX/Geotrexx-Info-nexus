@@ -38,7 +38,7 @@ export default function LoginPage() {
               type="password" 
               required 
               className="appearance-none block w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-[#0a0b10] text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C8102E] focus:border-transparent transition-colors shadow-sm" 
-              placeholder="••••••••" 
+              placeholder="||||||||" 
             />
           </div>
 

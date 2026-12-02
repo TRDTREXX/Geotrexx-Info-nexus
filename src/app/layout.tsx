@@ -1,3 +1,4 @@
+﻿import '../print.css';
 import CookieBanner from '@/components/CookieBanner'
 import './globals.css'
 import type { Metadata } from 'next'
@@ -335,7 +336,7 @@ export default async function RootLayout({
                     GEOTREXX
                   </span>
                   <span className="text-[10px] font-mono uppercase tracking-widest text-geotrexx-crimson block mt-1">
-                    ACCRA • GLOBAL DESK
+                    ACCRA | GLOBAL DESK
                   </span>
                 </div>
               </Link>

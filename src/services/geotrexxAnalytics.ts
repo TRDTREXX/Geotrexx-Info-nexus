@@ -62,7 +62,7 @@ export interface RegionalAppealRow {
 }
 
 /**
- * Computes the proprietary GEOTREXX Index™ for each candidate in a set.
+ * Computes the proprietary GEOTREXX IndexTM for each candidate in a set.
  * Enforces Section 9 Research Integrity:
  * - Missing dimensions remain `null` and are NEVER silently treated as 0.
  * - Available dimensions are transparently re-normalized over active weight sum.

@@ -25,7 +25,7 @@ export function LiveClock() {
 
   return (
     <span className="text-gray-300 font-mono">
-      ACCRA • {time ? `${time} GMT` : 'GMT'}
+      ACCRA | {time ? `${time} GMT` : 'GMT'}
     </span>
   )
 }

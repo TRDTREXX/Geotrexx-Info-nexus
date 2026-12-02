@@ -65,7 +65,7 @@ export default async function FoundersPage() {
               <div className="relative w-full aspect-[4/5] border-2 border-geotrexx-black bg-white overflow-hidden">
                 <img
                   src={orpheusPhoto}
-                  alt="Orpheus Grant-Essilfie — Co-Founder, CEO & Editor-in-Chief"
+                  alt="Orpheus Grant-Essilfie - Co-Founder, CEO & Editor-in-Chief"
                   className="w-full h-full object-cover object-top block"
                 />
               </div>
@@ -116,7 +116,7 @@ export default async function FoundersPage() {
 
               <div className="space-y-4 font-serif text-base md:text-lg text-geotrexx-black leading-relaxed">
                 <p>
-                  <strong>I’m Orpheus Grant-Essilfie, Co-Founder and Editor-in-Chief of GEOTREXX.</strong>
+                  <strong>I'm Orpheus Grant-Essilfie, Co-Founder and Editor-in-Chief of GEOTREXX.</strong>
                 </p>
                 <p>
                   Everything in our world is connected. The decisions in politics affect your money, the latest tech changes your daily routine, and our sports, history, and culture bring us together. Because my knowledge spans across all these fields, I see the big picture.
@@ -150,7 +150,7 @@ export default async function FoundersPage() {
               <div className="relative w-full aspect-[4/5] border-2 border-geotrexx-black bg-white overflow-hidden">
                 <img
                   src={quistPhoto}
-                  alt="Ebenezer Quist Assan — Co-Founder & Managing Editor"
+                  alt="Ebenezer Quist Assan - Co-Founder & Managing Editor"
                   className="w-full h-full object-cover object-top block"
                 />
               </div>
@@ -201,7 +201,7 @@ export default async function FoundersPage() {
                   <strong>Ebenezer Quist Assan</strong> is the Co-Founder and Managing Editor of GEOTREXX. In his editorial role, he coordinates newsroom assignments, story verification, and daily desk publications across national affairs, governance, and regional reporting.
                 </p>
                 <p>
-                  Working alongside the Chief Executive Officer, Assan drives editorial workflows, institutional partnerships, and coverage execution to ensure every report meets the publication’s standards for accuracy, clarity, and direct reporting.
+                  Working alongside the Chief Executive Officer, Assan drives editorial workflows, institutional partnerships, and coverage execution to ensure every report meets the publication's standards for accuracy, clarity, and direct reporting.
                 </p>
               </div>
             </div>
