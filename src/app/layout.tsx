@@ -182,18 +182,7 @@ export default async function RootLayout({
             }),
           }}
         />
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-DR60BNWQE5"
-          strategy="afterInteractive"
-        />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-DR60BNWQE5');
-          `}
-        </Script>
+        <GoogleAnalytics />
 
         <div className="w-full bg-geotrexx-black text-white text-[11px] font-mono border-b border-geotrexx-charcoal">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex justify-between items-center">
