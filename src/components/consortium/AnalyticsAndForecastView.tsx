@@ -72,20 +72,6 @@ interface GeminiIntelResult {
     negative: number;
     compositeScore?: number;
   }>;
-  candidateSentiments?: Array<{
-    name: string;
-    positive: number;
-    neutral: number;
-    negative: number;
-    compositeScore?: number;
-  }>;
-  candidateSentiments?: Array<{
-    name: string;
-    positive: number;
-    neutral: number;
-    negative: number;
-    compositeScore?: number;
-  }>;
   methodologyNote?: string;
 }
 
