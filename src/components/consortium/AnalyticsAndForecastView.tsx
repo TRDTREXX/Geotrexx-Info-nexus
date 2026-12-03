@@ -560,7 +560,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
     const nextMap: Record<string, string> = { ...autoPhotos };
     for (const cand of missing) {
       try {
-        const res = await fetch(`/api/consortium/locate-portrait?name=${encodeURIComponent(cand.fullName)}`);
+        const res = await fetch(`/api/consortium/locate-portrait?name=${encodeURIComponent(cand.fullName)}&org=${encodeURIComponent(activeElection?.organisation || "")}`);
         const data = await res.json();
         if (data?.dataUrl) {
           nextMap[cand.id] = data.dataUrl;
@@ -576,7 +576,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       foundCount > 0 ? 'success' : 'error',
       foundCount > 0
         ? `LOADED ${foundCount} CANDIDATE PORTRAIT(S) AUTOMATICALLY.`
-        : 'NO PUBLIC PORTRAITS FOUND FOR THESE NAMES. UPLOAD THEM IN TAB 2.'
+        : 'NO EXACT MATCH FOUND. CLICK ANY CANDIDATE CIRCLE BELOW TO UPLOAD FROM YOUR PC.'
     );
   };
 
@@ -731,6 +731,15 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               className="px-3 py-1.5 border-2 border-geotrexx-black bg-white text-geotrexx-black hover:bg-geotrexx-black hover:text-white font-bold uppercase cursor-pointer transition-colors disabled:opacity-50"
             >
               {locatingPhotos ? 'Finding Photos...' : 'Auto-Load Portraits'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleClearCachedPortraits}
+              className="px-2.5 py-1.5 border-2 border-geotrexx-black bg-white text-geotrexx-black hover:bg-[#C8102E] hover:text-white hover:border-[#C8102E] font-bold uppercase cursor-pointer transition-colors"
+              title="Remove wrong or cached candidate photos"
+            >
+              Clear Photos
             </button>
 
             <button
