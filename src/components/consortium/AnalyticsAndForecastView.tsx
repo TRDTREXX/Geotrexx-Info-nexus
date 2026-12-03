@@ -65,6 +65,13 @@ interface GeminiIntelResult {
     riskLevel: string;
     keyDriver: string;
   }>;
+  candidateSentiments?: Array<{
+    name: string;
+    positive: number;
+    neutral: number;
+    negative: number;
+    compositeScore?: number;
+  }>;
   methodologyNote?: string;
 }
 
@@ -325,6 +332,8 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   const [aiLoading, setAiLoading] = useState<boolean>(false);
   const [aiIntel, setAiIntel] = useState<GeminiIntelResult | null>(null);
   const [aiError, setAiError] = useState<string>('');
+  const [autoPhotos, setAutoPhotos] = useState<Record<string, string>>({});
+  const [locatingPhotos, setLocatingPhotos] = useState<boolean>(false);
 
   useEffect(() => {
     if (activeElection) {
@@ -345,10 +354,13 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   const effectivePosId = selectedPosId || positions[0]?.id || '';
   const activePosition = positions.find((p) => p.id === effectivePosId) || null;
 
-  const filteredCandidates = useMemo(
-    () => (effectivePosId ? candidates.filter((c) => c.positionId === effectivePosId) : candidates),
-    [candidates, effectivePosId]
-  );
+  const filteredCandidates = useMemo(() => {
+    const base = effectivePosId ? candidates.filter((c) => c.positionId === effectivePosId) : candidates;
+    return base.map((c) => ({
+      ...c,
+      photoUrl: c.photoUrl || autoPhotos[c.id] || '',
+    }));
+  }, [candidates, effectivePosId, autoPhotos]);
 
   const activeWeights = simWeights || activeElection?.indexWeights;
 
@@ -446,8 +458,24 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       };
     }
 
+    if (aiIntel?.candidateSentiments && aiIntel.candidateSentiments.length > 0) {
+      const list = aiIntel.candidateSentiments;
+      const pos = Math.round(list.reduce((s, c) => s + (c.positive || 0), 0) / list.length);
+      const neu = Math.round(list.reduce((s, c) => s + (c.neutral || 0), 0) / list.length);
+      const neg = Math.round(list.reduce((s, c) => s + (c.negative || 0), 0) / list.length);
+      return {
+        donutData: [
+          { name: 'Negative', value: neg, color: palette.sentiment.negative },
+          { name: 'Neutral', value: neu, color: palette.sentiment.neutral },
+          { name: 'Positive', value: pos, color: palette.sentiment.positive },
+        ],
+        donutCenterLabel: 'POSITIVE',
+        donutCenterValue: `${pos}%`,
+      };
+    }
+
     return { donutData: [], donutCenterLabel: '', donutCenterValue: '' };
-  }, [donutMode, barChartData, filteredCandidates, palette]);
+  }, [donutMode, barChartData, filteredCandidates, palette, aiIntel]);
 
   const { trendData, trendKeys } = useMemo(() => {
     const relevantPolls = polls
@@ -489,7 +517,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   }, [indexResults]);
 
   const stackedSentimentData = useMemo(() => {
-    return filteredCandidates
+    const manual = filteredCandidates
       .filter((c) => c.socialMentions > 0 || c.sentimentPositive > 0 || c.sentimentNegative > 0)
       .map((c) => ({
         name: c.fullName,
@@ -497,11 +525,52 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         negative: c.sentimentNegative,
         neutral: c.sentimentNeutral,
       }));
-  }, [filteredCandidates]);
+    if (manual.length > 0) return manual;
+    if (aiIntel?.candidateSentiments && aiIntel.candidateSentiments.length > 0) {
+      return aiIntel.candidateSentiments.map((s) => ({
+        name: s.name,
+        positive: s.positive,
+        neutral: s.neutral,
+        negative: s.negative,
+      }));
+    }
+    return [];
+  }, [filteredCandidates, aiIntel]);
+
+  const handleAutoLocatePortraits = async () => {
+    const missing = filteredCandidates.filter((c) => !c.photoUrl);
+    if (missing.length === 0) {
+      onNotice('success', 'ALL CANDIDATES ALREADY HAVE PORTRAITS LOADED.');
+      return;
+    }
+    setLocatingPhotos(true);
+    let foundCount = 0;
+    const nextMap: Record<string, string> = { ...autoPhotos };
+    for (const cand of missing) {
+      try {
+        const res = await fetch(`/api/consortium/locate-portrait?name=${encodeURIComponent(cand.fullName)}`);
+        const data = await res.json();
+        if (data?.dataUrl) {
+          nextMap[cand.id] = data.dataUrl;
+          foundCount++;
+        }
+      } catch {
+        // skip if unavailable
+      }
+    }
+    setAutoPhotos(nextMap);
+    setLocatingPhotos(false);
+    onNotice(
+      foundCount > 0 ? 'success' : 'error',
+      foundCount > 0
+        ? `LOADED ${foundCount} CANDIDATE PORTRAIT(S) AUTOMATICALLY.`
+        : 'NO PUBLIC PORTRAITS FOUND FOR THESE NAMES. UPLOAD THEM IN TAB 2.'
+    );
+  };
 
   const handleRunGeminiIntel = async () => {
     if (!activeElection) {
-      onNotice('error', 'SELECT AN ELECTION FIRST BEFORE RUNNING GEMINI AI FORECAST.');
+      onNotice('error', 'SELECT AN ELECTION FIRST BEFORE RUNNING CONSORTIUM ENGINE.');
       return;
     }
     try {
@@ -532,12 +601,12 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Gemini API request failed.');
+        throw new Error(data.error || 'Consortium analysis engine temporarily unavailable.');
       }
       setAiIntel(data);
-      onNotice('success', 'GEMINI AI ELECTORAL INTELLIGENCE BRIEF GENERATED.');
+      onNotice('success', 'CONSORTIUM FORECAST & SENTIMENT AGGREGATION COMPLETE.');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to reach Gemini API.';
+      const msg = err instanceof Error ? err.message : 'Consortium engine busy. Try again shortly.';
       setAiError(msg);
       onNotice('error', msg);
     } finally {
@@ -606,7 +675,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               GEOTREXX Broadcast Visual Engine & Index {activeElection ? `(${activeElection.indexVersion})` : ''}
             </span>
             <h3 className="text-lg font-black uppercase font-sans">
-              Custom Branded Charts, Portraits & Gemini AI Forecast
+              Custom Branded Charts, Portraits & Decision Desk
             </h3>
           </div>
 
@@ -645,11 +714,20 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
 
             <button
               type="button"
+              disabled={locatingPhotos || filteredCandidates.length === 0}
+              onClick={handleAutoLocatePortraits}
+              className="px-3 py-1.5 border-2 border-geotrexx-black bg-white text-geotrexx-black hover:bg-geotrexx-black hover:text-white font-bold uppercase cursor-pointer transition-colors disabled:opacity-50"
+            >
+              {locatingPhotos ? 'Finding Photos...' : 'Auto-Load Portraits'}
+            </button>
+
+            <button
+              type="button"
               disabled={aiLoading || !activeElection}
               onClick={handleRunGeminiIntel}
               className="px-4 py-1.5 bg-[#C8102E] text-white border-2 border-[#C8102E] hover:bg-geotrexx-black hover:border-geotrexx-black font-bold uppercase cursor-pointer transition-colors disabled:opacity-50"
             >
-              {aiLoading ? 'Running Gemini AI...' : 'Run Gemini AI Forecast'}
+              {aiLoading ? 'Aggregating Data...' : 'Run Consortium Engine'}
             </button>
           </div>
         </div>
@@ -665,9 +743,9 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       {/* GEMINI AI ELECTORAL INTELLIGENCE OUTPUT CARD */}
       {(aiIntel || aiError) && (
         <ChartCardFrame
-          chartId="gemini-ai-forecast-brief"
-          kicker="GEOTREXX AI Decision Desk (Gemini)"
-          title={aiIntel?.headline || 'Gemini Electoral Intelligence Brief'}
+          chartId="consortium-decision-brief"
+          kicker="GEOTREXX Consortium Decision Desk"
+          title={aiIntel?.headline || 'GEOTREXX Electoral Projection Brief'}
           subtitle="Synthesized from live polls, endorsements, sentiment & field reports"
           darkTheme={darkTheme}
           electionLabel={electionLabel}
