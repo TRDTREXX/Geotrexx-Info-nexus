@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { User } from 'firebase/auth';
@@ -40,6 +40,7 @@ import {
   computePositionForecast,
 } from '../../services/geotrexxAnalytics';
 import { updateElection } from '../../services/electionEngineDb';
+import { ImageResourceLocator } from '../ImageResourceLocator';
 
 interface Props {
   user: User | null;
@@ -52,6 +53,19 @@ interface Props {
   isLocked: boolean;
   onNotice: (type: 'success' | 'error', msg: string) => void;
   onFatalError: (err: Error) => void;
+}
+
+interface GeminiIntelResult {
+  headline?: string;
+  executiveSummary?: string;
+  raceForecasts?: Array<{
+    office: string;
+    projectedLeader: string;
+    winProbability: number;
+    riskLevel: string;
+    keyDriver: string;
+  }>;
+  methodologyNote?: string;
 }
 
 const WEIGHT_LABELS: Array<{ key: keyof IndexWeights; label: string }> = [
@@ -79,47 +93,13 @@ const PALETTES = {
   },
 };
 
-const SAMPLE_VOTE_SHARE = [
-  { name: 'Candidate A', fullName: 'Candidate A', voteShare: 42.4, geotrexxIndex: 74.2, verifiedPoll: 42.4, groundAppeal: 68.5 },
-  { name: 'Candidate B', fullName: 'Candidate B', voteShare: 34.1, geotrexxIndex: 63.8, verifiedPoll: 34.1, groundAppeal: 61.0 },
-  { name: 'Candidate C', fullName: 'Candidate C', voteShare: 23.5, geotrexxIndex: 49.5, verifiedPoll: 23.5, groundAppeal: 44.2 },
-];
-
-const SAMPLE_REGIONAL = [
-  { region: 'Greater Accra', 'Candidate A': 48, 'Candidate B': 39 },
-  { region: 'Ashanti', 'Candidate A': 36, 'Candidate B': 53 },
-  { region: 'Central', 'Candidate A': 44, 'Candidate B': 41 },
-  { region: 'Eastern', 'Candidate A': 51, 'Candidate B': 35 },
-];
-
-const SAMPLE_TREND = [
-  { date: 'Wave 1 (Aug)', 'Candidate A': 38.0, 'Candidate B': 35.5, 'Candidate C': 19.2 },
-  { date: 'Wave 2 (Sep)', 'Candidate A': 40.2, 'Candidate B': 34.8, 'Candidate C': 20.5 },
-  { date: 'Wave 3 (Oct)', 'Candidate A': 41.5, 'Candidate B': 34.4, 'Candidate C': 22.1 },
-  { date: 'Wave 4 (Nov)', 'Candidate A': 42.4, 'Candidate B': 34.1, 'Candidate C': 23.5 },
-];
-
-const SAMPLE_SENTIMENT = [
-  { name: 'Negative', value: 18, key: 'negative' as const },
-  { name: 'Neutral', value: 28, key: 'neutral' as const },
-  { name: 'Positive', value: 54, key: 'positive' as const },
-];
-
-const SAMPLE_STACKED_SENTIMENT = [
-  { name: 'Candidate A', positive: 58, neutral: 26, negative: 16 },
-  { name: 'Candidate B', positive: 49, neutral: 30, negative: 21 },
-  { name: 'Candidate C', positive: 41, neutral: 34, negative: 25 },
-];
-
-const SAMPLE_RADAR = [
-  { dimension: 'Delegate Support', 'Candidate A': 76, 'Candidate B': 64, 'Candidate C': 48 },
-  { dimension: 'Verified Poll Share', 'Candidate A': 68, 'Candidate B': 55, 'Candidate C': 42 },
-  { dimension: 'Recognition', 'Candidate A': 88, 'Candidate B': 81, 'Candidate C': 65 },
-  { dimension: 'Favourability', 'Candidate A': 72, 'Candidate B': 67, 'Candidate C': 54 },
-  { dimension: 'Ground Appeal', 'Candidate A': 69, 'Candidate B': 62, 'Candidate C': 46 },
-  { dimension: 'Regional Reach', 'Candidate A': 82, 'Candidate B': 74, 'Candidate C': 52 },
-  { dimension: 'Campaign Momentum', 'Candidate A': 79, 'Candidate B': 60, 'Candidate C': 58 },
-];
+const getInitials = (name: string) =>
+  name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('') || '?';
 
 interface ChartCardFrameProps {
   chartId: string;
@@ -128,7 +108,8 @@ interface ChartCardFrameProps {
   subtitle?: string;
   darkTheme: boolean;
   electionLabel: string;
-  isDemo: boolean;
+  orgLogoUrl?: string;
+  cardCandidates?: CandidateProfileRecord[];
   onExport: (ref: React.RefObject<HTMLDivElement | null>, filename: string) => void;
   exportingId: string | null;
   children: React.ReactNode;
@@ -142,7 +123,8 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
   subtitle,
   darkTheme,
   electionLabel,
-  isDemo,
+  orgLogoUrl,
+  cardCandidates = [],
   onExport,
   exportingId,
   children,
@@ -153,9 +135,7 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between bg-geotrexx-black text-white px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider">
-        <span className="truncate pr-2">
-          {kicker} {isDemo ? '| PREVIEW DATA' : '| LIVE DB'}
-        </span>
+        <span className="truncate pr-2">{kicker} | LIVE DB</span>
         <div className="flex items-center gap-2 shrink-0">
           {headerRight}
           <button
@@ -209,6 +189,18 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
                 />
               </div>
             </div>
+
+            {orgLogoUrl && (
+              <div className="w-10 h-10 border border-neutral-500 bg-white p-0.5 shrink-0 flex items-center justify-center">
+                <img
+                  src={orgLogoUrl}
+                  alt="Organisation Logo"
+                  crossOrigin="anonymous"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            )}
+
             <div className="min-w-0">
               <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#C8102E] block truncate">
                 {kicker}
@@ -238,6 +230,45 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
             </span>
           </div>
         </div>
+
+        {/* Candidate Portraits Strip (Shows real faces clearly on every exported PNG) */}
+        {cardCandidates.length > 0 && (
+          <div className="relative z-10 flex flex-wrap items-center gap-3 mb-4 pb-3 border-b border-dashed border-gray-500/30">
+            {cardCandidates.slice(0, 5).map((cand) => (
+              <div key={cand.id} className="flex items-center gap-2">
+                <div
+                  className={`w-9 h-9 rounded-full border-2 overflow-hidden shrink-0 flex items-center justify-center bg-white ${
+                    cand.isLead
+                      ? 'border-[#C8102E]'
+                      : darkTheme
+                        ? 'border-white/70'
+                        : 'border-geotrexx-black'
+                  }`}
+                >
+                  {cand.photoUrl ? (
+                    <img
+                      src={cand.photoUrl}
+                      alt={cand.fullName}
+                      crossOrigin="anonymous"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  ) : (
+                    <span className="text-[10px] font-mono font-black text-geotrexx-black">
+                      {getInitials(cand.fullName)}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={`text-[10px] font-mono font-bold uppercase truncate max-w-[110px] ${
+                    darkTheme ? 'text-gray-200' : 'text-geotrexx-black'
+                  }`}
+                >
+                  {cand.fullName}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="relative z-10">{children}</div>
 
@@ -285,14 +316,21 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
 
   const [darkTheme, setDarkTheme] = useState<boolean>(true);
   const [paletteKey, setPaletteKey] = useState<'civic' | 'crimson'>('civic');
-  const [useDemoWhenEmpty, setUseDemoWhenEmpty] = useState<boolean>(true);
+  const [orgLogoUrl, setOrgLogoUrl] = useState<string>('');
   const [donutMode, setDonutMode] = useState<'sentiment' | 'share'>('sentiment');
   const [barMetric, setBarMetric] = useState<'voteShare' | 'geotrexxIndex' | 'compare'>('voteShare');
   const [exportingId, setExportingId] = useState<string | null>(null);
 
+  // Gemini AI Intelligence State
+  const [aiLoading, setAiLoading] = useState<boolean>(false);
+  const [aiIntel, setAiIntel] = useState<GeminiIntelResult | null>(null);
+  const [aiError, setAiError] = useState<string>('');
+
   useEffect(() => {
     if (activeElection) {
       setSimWeights(activeElection.indexWeights);
+      setAiIntel(null);
+      setAiError('');
     }
   }, [activeElection?.id]);
 
@@ -335,12 +373,12 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
 
   const regionalMatrix = useMemo(() => buildRegionalAppealMatrix(fieldReports), [fieldReports]);
 
-  const liveBarData = useMemo(() => {
+  const barChartData = useMemo(() => {
     return indexResults.map((r) => {
       const forecastMatch = forecast.candidates.find((fc) => fc.candidateId === r.candidate.id);
       const primaryPct = r.verifiedPollAvg ?? forecastMatch?.projectedSharePct ?? r.indexScore ?? 0;
       return {
-        name: r.candidate.fullName.split(' ').slice(-1)[0] || r.candidate.fullName,
+        name: r.candidate.fullName,
         fullName: r.candidate.fullName,
         voteShare: Number(primaryPct.toFixed(1)),
         geotrexxIndex: Number((r.indexScore ?? 0).toFixed(1)),
@@ -350,49 +388,41 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
     });
   }, [indexResults, forecast]);
 
-  const barChartIsDemo = liveBarData.length === 0 && useDemoWhenEmpty;
-  const barChartData = barChartIsDemo ? SAMPLE_VOTE_SHARE : liveBarData;
-
-  const { regionalChartData, regionalKeys, regionalIsDemo } = useMemo(() => {
-    if (regionalMatrix.length > 0) {
-      const candTotals: Record<string, number> = {};
-      regionalMatrix.forEach((row) => {
-        Object.entries(row.scoresByCandidate).forEach(([cName, val]) => {
-          candTotals[cName] = (candTotals[cName] || 0) + val;
-        });
-      });
-      const topKeys = Object.entries(candTotals)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
-        .map(([k]) => k);
-
-      const rows = regionalMatrix.map((row) => {
-        const entry: Record<string, string | number> = { region: row.region };
-        topKeys.forEach((k) => {
-          entry[k] = Number((row.scoresByCandidate[k] ?? 0).toFixed(1));
-        });
-        return entry;
-      });
-      return { regionalChartData: rows, regionalKeys: topKeys, regionalIsDemo: false };
+  const { regionalChartData, regionalKeys } = useMemo(() => {
+    if (regionalMatrix.length === 0) {
+      return { regionalChartData: [], regionalKeys: [] };
     }
-    if (useDemoWhenEmpty) {
-      return { regionalChartData: SAMPLE_REGIONAL, regionalKeys: ['Candidate A', 'Candidate B'], regionalIsDemo: true };
-    }
-    return { regionalChartData: [], regionalKeys: [], regionalIsDemo: false };
-  }, [regionalMatrix, useDemoWhenEmpty]);
+    const candTotals: Record<string, number> = {};
+    regionalMatrix.forEach((row) => {
+      Object.entries(row.scoresByCandidate).forEach(([cName, val]) => {
+        candTotals[cName] = (candTotals[cName] || 0) + val;
+      });
+    });
+    const topKeys = Object.entries(candTotals)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([k]) => k);
 
-  const { donutData, donutIsDemo, donutCenterLabel, donutCenterValue } = useMemo(() => {
+    const rows = regionalMatrix.map((row) => {
+      const entry: Record<string, string | number> = { region: row.region };
+      topKeys.forEach((k) => {
+        entry[k] = Number((row.scoresByCandidate[k] ?? 0).toFixed(1));
+      });
+      return entry;
+    });
+    return { regionalChartData: rows, regionalKeys: topKeys };
+  }, [regionalMatrix]);
+
+  const { donutData, donutCenterLabel, donutCenterValue } = useMemo(() => {
     if (donutMode === 'share') {
-      const source = barChartData;
-      const leader = source[0];
+      const leader = barChartData[0];
       return {
-        donutData: source.map((item, idx) => ({
-          name: item.fullName || item.name,
+        donutData: barChartData.map((item, idx) => ({
+          name: item.fullName,
           value: item.voteShare || 0,
           color: palette.series[idx % palette.series.length],
         })),
-        donutIsDemo: barChartIsDemo,
-        donutCenterLabel: leader ? leader.name : 'SHARE',
+        donutCenterLabel: leader ? leader.fullName.split(' ').slice(-1)[0] : 'SHARE',
         donutCenterValue: leader ? `${leader.voteShare.toFixed(1)}%` : '0%',
       };
     }
@@ -411,29 +441,15 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           { name: 'Neutral', value: neu, color: palette.sentiment.neutral },
           { name: 'Positive', value: pos, color: palette.sentiment.positive },
         ],
-        donutIsDemo: false,
         donutCenterLabel: 'POSITIVE',
         donutCenterValue: `${pos}%`,
       };
     }
 
-    if (useDemoWhenEmpty) {
-      return {
-        donutData: SAMPLE_SENTIMENT.map((s) => ({
-          name: s.name,
-          value: s.value,
-          color: palette.sentiment[s.key],
-        })),
-        donutIsDemo: true,
-        donutCenterLabel: 'POSITIVE',
-        donutCenterValue: '54%',
-      };
-    }
+    return { donutData: [], donutCenterLabel: '', donutCenterValue: '' };
+  }, [donutMode, barChartData, filteredCandidates, palette]);
 
-    return { donutData: [], donutIsDemo: false, donutCenterLabel: '', donutCenterValue: '' };
-  }, [donutMode, barChartData, barChartIsDemo, filteredCandidates, palette, useDemoWhenEmpty]);
-
-  const { trendData, trendKeys, trendIsDemo } = useMemo(() => {
+  const { trendData, trendKeys } = useMemo(() => {
     const relevantPolls = polls
       .filter((p) => (!p.positionId || p.positionId === effectivePosId) && p.results.length > 0)
       .sort((a, b) => (a.fieldworkEnd || a.fieldworkStart).localeCompare(b.fieldworkEnd || b.fieldworkStart));
@@ -452,47 +468,82 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         });
         return row;
       });
-      return { trendData: rows, trendKeys: keys, trendIsDemo: false };
+      return { trendData: rows, trendKeys: keys };
     }
 
-    if (useDemoWhenEmpty) {
-      return { trendData: SAMPLE_TREND, trendKeys: ['Candidate A', 'Candidate B', 'Candidate C'], trendIsDemo: true };
-    }
-    return { trendData: [], trendKeys: [], trendIsDemo: false };
-  }, [polls, effectivePosId, useDemoWhenEmpty]);
+    return { trendData: [], trendKeys: [] };
+  }, [polls, effectivePosId]);
 
-  const { radarData, radarKeys, radarIsDemo } = useMemo(() => {
-    if (indexResults.length > 0) {
-      const top = indexResults.slice(0, 3);
-      const rows = WEIGHT_LABELS.map((dim) => {
-        const row: Record<string, string | number> = { dimension: dim.label };
-        top.forEach((res) => {
-          const found = res.dimensions.find((d) => d.key === dim.key);
-          row[res.candidate.fullName] = found?.rawScore ?? 0;
-        });
-        return row;
+  const { radarData, radarKeys } = useMemo(() => {
+    if (indexResults.length === 0) return { radarData: [], radarKeys: [] };
+    const top = indexResults.slice(0, 3);
+    const rows = WEIGHT_LABELS.map((dim) => {
+      const row: Record<string, string | number> = { dimension: dim.label };
+      top.forEach((res) => {
+        const found = res.dimensions.find((d) => d.key === dim.key);
+        row[res.candidate.fullName] = found?.rawScore ?? 0;
       });
-      return { radarData: rows, radarKeys: top.map((r) => r.candidate.fullName), radarIsDemo: false };
-    }
-    if (useDemoWhenEmpty) {
-      return { radarData: SAMPLE_RADAR, radarKeys: ['Candidate A', 'Candidate B', 'Candidate C'], radarIsDemo: true };
-    }
-    return { radarData: [], radarKeys: [], radarIsDemo: false };
-  }, [indexResults, useDemoWhenEmpty]);
+      return row;
+    });
+    return { radarData: rows, radarKeys: top.map((r) => r.candidate.fullName) };
+  }, [indexResults]);
 
-  const { stackedSentimentData, stackedIsDemo } = useMemo(() => {
-    const live = filteredCandidates
+  const stackedSentimentData = useMemo(() => {
+    return filteredCandidates
       .filter((c) => c.socialMentions > 0 || c.sentimentPositive > 0 || c.sentimentNegative > 0)
       .map((c) => ({
-        name: c.fullName.split(' ').slice(-1)[0] || c.fullName,
+        name: c.fullName,
         positive: c.sentimentPositive,
         negative: c.sentimentNegative,
         neutral: c.sentimentNeutral,
       }));
-    if (live.length > 0) return { stackedSentimentData: live, stackedIsDemo: false };
-    if (useDemoWhenEmpty) return { stackedSentimentData: SAMPLE_STACKED_SENTIMENT, stackedIsDemo: true };
-    return { stackedSentimentData: [], stackedIsDemo: false };
-  }, [filteredCandidates, useDemoWhenEmpty]);
+  }, [filteredCandidates]);
+
+  const handleRunGeminiIntel = async () => {
+    if (!activeElection) {
+      onNotice('error', 'SELECT AN ELECTION FIRST BEFORE RUNNING GEMINI AI FORECAST.');
+      return;
+    }
+    try {
+      setAiLoading(true);
+      setAiError('');
+      const res = await fetch('/api/consortium/intel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          electionName: activeElection.name,
+          organisation: activeElection.organisation,
+          positions: positions.map((p) => ({
+            office: p.title,
+            candidates: candidates
+              .filter((c) => c.positionId === p.id)
+              .map((c) => ({
+                name: c.fullName,
+                sentimentPositive: c.sentimentPositive,
+                sentimentNeutral: c.sentimentNeutral,
+                sentimentNegative: c.sentimentNegative,
+                socialMentions: c.socialMentions,
+              })),
+          })),
+          polls,
+          endorsements,
+          sentimentSignals: fieldReports.slice(0, 20),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Gemini API request failed.');
+      }
+      setAiIntel(data);
+      onNotice('success', 'GEMINI AI ELECTORAL INTELLIGENCE BRIEF GENERATED.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to reach Gemini API.';
+      setAiError(msg);
+      onNotice('error', msg);
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const handleExportChartPng = async (ref: React.RefObject<HTMLDivElement | null>, chartId: string) => {
     if (!ref.current) return;
@@ -500,12 +551,12 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       setExportingId(chartId);
       const dataUrl = await toPng(ref.current, {
         cacheBust: true,
-        pixelRatio: 3,
+        pixelRatio: 2,
         backgroundColor: darkTheme ? '#08080A' : '#FFFFFF',
       });
       const link = document.createElement('a');
       const code = (activeElection?.code || 'geotrexx').toLowerCase().replace(/[^a-z0-9-]+/g, '-');
-      link.download = `${code}-${chartId}.png`;
+      link.download = `${code}-${chartId}-${darkTheme ? 'dark' : 'white'}.png`;
       link.href = dataUrl;
       link.click();
       onNotice('success', `EXPORTED HD GRAPHIC: ${code}-${chartId}.png`);
@@ -528,7 +579,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         indexWeights: simWeights,
         indexVersion: nextVersion,
       });
-      onNotice('success', `SAVED GEOTREXX INDEXTM MODEL WEIGHTS (${nextVersion}).`);
+      onNotice('success', `SAVED GEOTREXX INDEX MODEL WEIGHTS (${nextVersion}).`);
     } catch (err) {
       if (err instanceof Error && err.message.startsWith('{')) onFatalError(err);
       else onNotice('error', err instanceof Error ? err.message : 'Failed to save weights.');
@@ -547,60 +598,131 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
 
   return (
     <div className="space-y-8">
-      {/* Broadcast Visual Controls */}
-      <div className="border-2 border-geotrexx-black p-4 bg-white flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
-        <div>
-          <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#C8102E] block">
-            GEOTREXX Broadcast Visual Engine & IndexTM {activeElection ? `(${activeElection.indexVersion})` : ''}
-          </span>
-          <h3 className="text-lg font-black uppercase font-sans">
-            Exportable Charts, Regional Comparisons, Sentiment Donuts & Forecasts
-          </h3>
-        </div>
+      {/* Broadcast Visual Controls + Party/Organisation Logo Customizer */}
+      <div className="border-2 border-geotrexx-black p-4 bg-white space-y-4">
+        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
+          <div>
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#C8102E] block">
+              GEOTREXX Broadcast Visual Engine & Index {activeElection ? `(${activeElection.indexVersion})` : ''}
+            </span>
+            <h3 className="text-lg font-black uppercase font-sans">
+              Custom Branded Charts, Portraits & Gemini AI Forecast
+            </h3>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-          {positions.length > 0 && (
-            <select
-              value={effectivePosId}
-              onChange={(e) => setSelectedPosId(e.target.value)}
-              className="border-2 border-geotrexx-black px-3 py-1.5 font-bold uppercase bg-white"
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+            {positions.length > 0 && (
+              <select
+                value={effectivePosId}
+                onChange={(e) => setSelectedPosId(e.target.value)}
+                className="border-2 border-geotrexx-black px-3 py-1.5 font-bold uppercase bg-white"
+              >
+                {positions.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    Position: {p.title}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setDarkTheme((prev) => !prev)}
+              className={`px-3 py-1.5 border-2 border-geotrexx-black font-bold uppercase cursor-pointer transition-colors ${
+                darkTheme ? 'bg-[#08080A] text-white' : 'bg-white text-geotrexx-black'
+              }`}
             >
-              {positions.map((p) => (
-                <option key={p.id} value={p.id}>
-                  Position: {p.title}
-                </option>
-              ))}
-            </select>
-          )}
+              Theme: {darkTheme ? 'Dark Broadcast' : 'Print White'}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setDarkTheme((prev) => !prev)}
-            className={`px-3 py-1.5 border-2 border-geotrexx-black font-bold uppercase cursor-pointer transition-colors ${
-              darkTheme ? 'bg-[#08080A] text-white' : 'bg-white text-geotrexx-black'
-            }`}
-          >
-            Theme: {darkTheme ? 'Dark Broadcast' : 'Print White'}
-          </button>
+            <button
+              type="button"
+              onClick={() => setPaletteKey((prev) => (prev === 'civic' ? 'crimson' : 'civic'))}
+              className="px-3 py-1.5 border-2 border-geotrexx-black bg-white text-geotrexx-black hover:bg-[#C8102E] hover:text-white font-bold uppercase cursor-pointer transition-colors"
+            >
+              Colors: {palette.label}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setPaletteKey((prev) => (prev === 'civic' ? 'crimson' : 'civic'))}
-            className="px-3 py-1.5 border-2 border-geotrexx-black bg-white text-geotrexx-black hover:bg-[#C8102E] hover:text-white font-bold uppercase cursor-pointer transition-colors"
-          >
-            Colors: {palette.label}
-          </button>
-
-          <label className="flex items-center gap-1.5 border-2 border-geotrexx-black px-2.5 py-1.5 bg-gray-50 cursor-pointer font-bold uppercase">
-            <input
-              type="checkbox"
-              checked={useDemoWhenEmpty}
-              onChange={(e) => setUseDemoWhenEmpty(e.target.checked)}
-            />
-            Sample Fallback
-          </label>
+            <button
+              type="button"
+              disabled={aiLoading || !activeElection}
+              onClick={handleRunGeminiIntel}
+              className="px-4 py-1.5 bg-[#C8102E] text-white border-2 border-[#C8102E] hover:bg-geotrexx-black hover:border-geotrexx-black font-bold uppercase cursor-pointer transition-colors disabled:opacity-50"
+            >
+              {aiLoading ? 'Running Gemini AI...' : 'Run Gemini AI Forecast'}
+            </button>
+          </div>
         </div>
+
+        <ImageResourceLocator
+          label="Party / Organisation Logo (Stamps onto EVERY exported chart PNG)"
+          value={orgLogoUrl}
+          onChange={setOrgLogoUrl}
+          placeholder="Upload party/organisation logo from PC or paste image URL..."
+        />
       </div>
+
+      {/* GEMINI AI ELECTORAL INTELLIGENCE OUTPUT CARD */}
+      {(aiIntel || aiError) && (
+        <ChartCardFrame
+          chartId="gemini-ai-forecast-brief"
+          kicker="GEOTREXX AI Decision Desk (Gemini)"
+          title={aiIntel?.headline || 'Gemini Electoral Intelligence Brief'}
+          subtitle="Synthesized from live polls, endorsements, sentiment & field reports"
+          darkTheme={darkTheme}
+          electionLabel={electionLabel}
+          orgLogoUrl={orgLogoUrl}
+          cardCandidates={filteredCandidates}
+          onExport={handleExportChartPng}
+          exportingId={exportingId}
+        >
+          {aiError ? (
+            <div className="p-4 border border-[#C8102E] text-xs font-mono text-[#C8102E]">
+              {aiError}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {aiIntel?.executiveSummary && (
+                <p className={`text-sm leading-relaxed ${darkTheme ? 'text-gray-200' : 'text-geotrexx-black'}`}>
+                  {aiIntel.executiveSummary}
+                </p>
+              )}
+
+              {aiIntel?.raceForecasts && aiIntel.raceForecasts.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {aiIntel.raceForecasts.map((rf, idx) => (
+                    <div
+                      key={idx}
+                      className={`p-3 border ${
+                        darkTheme ? 'border-white/20 bg-white/5' : 'border-geotrexx-black bg-gray-50'
+                      }`}
+                    >
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="text-xs font-mono font-bold uppercase text-[#C8102E]">
+                          {rf.office}
+                        </span>
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-[#C8102E] text-white uppercase">
+                          {rf.riskLevel} | {rf.winProbability}%
+                        </span>
+                      </div>
+                      <p className="text-sm font-black uppercase">{rf.projectedLeader}</p>
+                      <p className={`text-xs mt-1 ${darkTheme ? 'text-gray-300' : 'text-gray-700'}`}>
+                        {rf.keyDriver}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {aiIntel?.methodologyNote && (
+                <p className="text-[10px] font-mono uppercase opacity-70">
+                  MODEL NOTE: {aiIntel.methodologyNote}
+                </p>
+              )}
+            </div>
+          )}
+        </ChartCardFrame>
+      )}
 
       {/* Row 1: Candidate Vote Share Vertical Bars + Sentiment/Share Donut */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -612,13 +734,14 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               barMetric === 'voteShare'
                 ? 'Projected Vote Share by Candidate (%)'
                 : barMetric === 'geotrexxIndex'
-                ? 'GEOTREXX IndexTM Composite Score (0-100)'
-                : 'IndexTM vs Verified Poll & Ground Appeal'
+                  ? 'GEOTREXX Index Composite Score (0-100)'
+                  : 'Index vs Verified Poll & Ground Appeal'
             }
-            subtitle="Rounded broadcast bars | Hover for exact figures"
+            subtitle="Live candidate standings from active election"
             darkTheme={darkTheme}
             electionLabel={electionLabel}
-            isDemo={barChartIsDemo}
+            orgLogoUrl={orgLogoUrl}
+            cardCandidates={filteredCandidates}
             onExport={handleExportChartPng}
             exportingId={exportingId}
             headerRight={
@@ -628,29 +751,29 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                 className="bg-black text-white border border-white/30 px-1.5 py-0.5 text-[9px] font-mono uppercase"
               >
                 <option value="voteShare">Vote Share %</option>
-                <option value="geotrexxIndex">IndexTM Score</option>
+                <option value="geotrexxIndex">Index Score</option>
                 <option value="compare">3-Metric Compare</option>
               </select>
             }
           >
             {barChartData.length === 0 ? (
               <p className="text-xs font-mono opacity-60 py-16 text-center">
-                No candidate metrics yet. Enable Sample Fallback or add candidates in Tab 2.
+                No candidates registered for this position yet. Add candidates in Tab 2.
               </p>
             ) : (
               <div className="h-72 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={barChartData} margin={{ top: 12, right: 16, left: -6, bottom: 8 }} barCategoryGap="24%">
                     <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: axisTickColor, fontWeight: 600 }} dy={8} />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: axisTickColor, fontWeight: 600 }} dy={8} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => (barMetric === 'voteShare' ? `${v}%` : `${v}`)} />
                     <Tooltip cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }} contentStyle={tooltipStyle} />
                     {barMetric === 'compare' && <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />}
                     {barMetric === 'voteShare' && <Bar dataKey="voteShare" name="Vote Share %" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
-                    {barMetric === 'geotrexxIndex' && <Bar dataKey="geotrexxIndex" name="GEOTREXX IndexTM" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
+                    {barMetric === 'geotrexxIndex' && <Bar dataKey="geotrexxIndex" name="GEOTREXX Index" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
                     {barMetric === 'compare' && (
                       <>
-                        <Bar dataKey="geotrexxIndex" name="GEOTREXX IndexTM" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="geotrexxIndex" name="GEOTREXX Index" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
                         <Bar dataKey="verifiedPoll" name="Verified Poll %" fill={palette.series[1]} radius={[6, 6, 0, 0]} />
                         <Bar dataKey="groundAppeal" name="Ground Appeal" fill={palette.series[2]} radius={[6, 6, 0, 0]} />
                       </>
@@ -667,10 +790,11 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             chartId={`consortium-${donutMode}-donut`}
             kicker={donutMode === 'sentiment' ? 'Public Sentiment Mix' : 'Vote Share Distribution'}
             title={donutMode === 'sentiment' ? 'Electoral Sentiment Breakdown' : 'Candidate Share Proportion'}
-            subtitle={donutMode === 'sentiment' ? 'Distinct from certified voting intention' : 'Relative share among tracked contenders'}
+            subtitle={donutMode === 'sentiment' ? 'Aggregated from candidate sentiment scores' : 'Relative share among tracked contenders'}
             darkTheme={darkTheme}
             electionLabel={electionLabel}
-            isDemo={donutIsDemo}
+            orgLogoUrl={orgLogoUrl}
+            cardCandidates={filteredCandidates}
             onExport={handleExportChartPng}
             exportingId={exportingId}
             headerRight={
@@ -684,7 +808,9 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             }
           >
             {donutData.length === 0 ? (
-              <p className="text-xs font-mono opacity-60 py-16 text-center">No sentiment records available yet.</p>
+              <p className="text-xs font-mono opacity-60 py-16 text-center">
+                No sentiment scores logged yet. Add candidate sentiment in Tab 2 or switch to Share.
+              </p>
             ) : (
               <div className="relative h-72 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
@@ -732,16 +858,17 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           chartId="regional-head-to-head"
           kicker="Regional Battlegrounds"
           title="Regional Head-to-Head Comparison"
-          subtitle="Greater Accra, Ashanti, Central, Eastern & logged field regions"
+          subtitle="Live field reports grouped by region"
           darkTheme={darkTheme}
           electionLabel={electionLabel}
-          isDemo={regionalIsDemo}
+          orgLogoUrl={orgLogoUrl}
+          cardCandidates={filteredCandidates}
           onExport={handleExportChartPng}
           exportingId={exportingId}
         >
           {regionalChartData.length === 0 ? (
             <p className="text-xs font-mono opacity-60 py-16 text-center">
-              Log field reports in Tab 4 to populate regional battleground bars.
+              Log field reports in Tab 4 to populate regional battleground bars with real candidates.
             </p>
           ) : (
             <div className="h-72 w-full min-w-0">
@@ -768,13 +895,14 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           subtitle="Tracks shifts across sequential verified polling waves"
           darkTheme={darkTheme}
           electionLabel={electionLabel}
-          isDemo={trendIsDemo}
+          orgLogoUrl={orgLogoUrl}
+          cardCandidates={filteredCandidates}
           onExport={handleExportChartPng}
           exportingId={exportingId}
         >
           {trendData.length === 0 ? (
             <p className="text-xs font-mono opacity-60 py-16 text-center">
-              Add at least 2 dated polls in Tab 3 to chart historical momentum.
+              Add at least 2 dated polls in Tab 3 to chart historical momentum for your real candidates.
             </p>
           ) : (
             <div className="h-72 w-full min-w-0">
@@ -817,11 +945,12 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         <ChartCardFrame
           chartId="candidate-radar-profile"
           kicker="Multi-Variable Profile"
-          title="7-Dimension GEOTREXX IndexTM Radar"
+          title="7-Dimension GEOTREXX Index Radar"
           subtitle="Delegate, Poll, Recognition, Favourability, Ground, Reach & Momentum"
           darkTheme={darkTheme}
           electionLabel={electionLabel}
-          isDemo={radarIsDemo}
+          orgLogoUrl={orgLogoUrl}
+          cardCandidates={filteredCandidates}
           onExport={handleExportChartPng}
           exportingId={exportingId}
         >
@@ -860,12 +989,15 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           subtitle="Positive vs Neutral vs Negative share across contenders"
           darkTheme={darkTheme}
           electionLabel={electionLabel}
-          isDemo={stackedIsDemo}
+          orgLogoUrl={orgLogoUrl}
+          cardCandidates={filteredCandidates}
           onExport={handleExportChartPng}
           exportingId={exportingId}
         >
           {stackedSentimentData.length === 0 ? (
-            <p className="text-xs font-mono opacity-60 py-16 text-center">No social sentiment records available yet.</p>
+            <p className="text-xs font-mono opacity-60 py-16 text-center">
+              No social sentiment records yet. Add sentiment % for candidates in Tab 2.
+            </p>
           ) : (
             <div className="h-72 w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -930,7 +1062,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
 
           {indexResults.length === 0 ? (
             <p className="text-xs font-mono text-gray-600">
-              No candidates registered for this position yet. Add candidates in Tab 2 to compute live GEOTREXX IndexTM scores.
+              No candidates registered for this position yet. Add candidates in Tab 2 to compute live GEOTREXX Index scores.
             </p>
           ) : (
             <div className="space-y-4">
@@ -948,7 +1080,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                       </p>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] font-mono uppercase block text-[#C8102E] font-bold">GEOTREXX INDEXTM</span>
+                      <span className="text-[10px] font-mono uppercase block text-[#C8102E] font-bold">GEOTREXX INDEX</span>
                       <span className="text-2xl font-mono font-black">
                         {res.indexScore !== null ? `${res.indexScore.toFixed(1)} / 100` : 'INSUFFICIENT'}
                       </span>
@@ -960,7 +1092,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                       <div key={d.key} className="border border-gray-300 p-2">
                         <span className="block font-bold uppercase truncate">{d.label}</span>
                         <span className="block text-sm font-black mt-0.5">{d.rawScore !== null ? `${d.rawScore}` : 'N/A'}</span>
-                        <span className="block text-[9px] text-gray-600">Cfg {d.configuredWeight} → Eff {d.effectiveWeight}%</span>
+                        <span className="block text-[9px] text-gray-600">Cfg {d.configuredWeight} -&gt; Eff {d.effectiveWeight}%</span>
                       </div>
                     ))}
                   </div>
@@ -1025,7 +1157,8 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               subtitle={`Undecided: ${undecidedMode.replace(/_/g, ' ')} | Margin: +/-${forecast.uncertaintyMarginPct}%`}
               darkTheme={darkTheme}
               electionLabel={electionLabel}
-              isDemo={false}
+              orgLogoUrl={orgLogoUrl}
+              cardCandidates={filteredCandidates}
               onExport={handleExportChartPng}
               exportingId={exportingId}
             >
@@ -1033,7 +1166,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart
                     data={forecast.candidates.map((c) => ({
-                      name: c.fullName.split(' ').slice(-1)[0] || c.fullName,
+                      name: c.fullName,
                       baseline: Number(c.baselineSharePct.toFixed(1)),
                       projected: Number(c.projectedSharePct.toFixed(1)),
                       upper: Number(c.upperBoundPct.toFixed(1)),
