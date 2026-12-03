@@ -332,6 +332,40 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   const [aiLoading, setAiLoading] = useState<boolean>(false);
   const [aiIntel, setAiIntel] = useState<GeminiIntelResult | null>(null);
   const [aiError, setAiError] = useState<string>('');
+  const [rawSentiment, setRawSentiment] = useState<
+    Array<{ name: string; positive: number; neutral: number; negative: number }>
+  >(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        return JSON.parse(localStorage.getItem('geotrexx_raw_sentiment') || '[]');
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const w = window as unknown as Record<string, unknown>;
+    w.setGeotrexxSentiment = (
+      data: Array<{ name: string; positive: number; neutral: number; negative: number }>
+    ) => {
+      if (!Array.isArray(data)) return 'Pass an array of { name, positive, neutral, negative }';
+      localStorage.setItem('geotrexx_raw_sentiment', JSON.stringify(data));
+      setRawSentiment(data);
+      return `Loaded raw sentiment for ${data.length} candidate(s).`;
+    };
+    w.clearGeotrexxSentiment = () => {
+      localStorage.removeItem('geotrexx_raw_sentiment');
+      setRawSentiment([]);
+      return 'Cleared raw sentiment override.';
+    };
+    return () => {
+      delete w.setGeotrexxSentiment;
+      delete w.clearGeotrexxSentiment;
+    };
+  }, []);
   const [autoPhotos, setAutoPhotos] = useState<Record<string, string>>({});
   const [locatingPhotos, setLocatingPhotos] = useState<boolean>(false);
 
@@ -451,6 +485,21 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       };
     }
 
+    if (rawSentiment.length > 0) {
+      const pos = Math.round(rawSentiment.reduce((s, c) => s + (c.positive || 0), 0) / rawSentiment.length);
+      const neu = Math.round(rawSentiment.reduce((s, c) => s + (c.neutral || 0), 0) / rawSentiment.length);
+      const neg = Math.round(rawSentiment.reduce((s, c) => s + (c.negative || 0), 0) / rawSentiment.length);
+      return {
+        donutData: [
+          { name: 'Negative', value: neg, color: palette.sentiment.negative },
+          { name: 'Neutral', value: neu, color: palette.sentiment.neutral },
+          { name: 'Positive', value: pos, color: palette.sentiment.positive },
+        ],
+        donutCenterLabel: 'POSITIVE',
+        donutCenterValue: `${pos}%`,
+      };
+    }
+
     const withSentiment = filteredCandidates.filter(
       (c) => c.sentimentPositive > 0 || c.sentimentNegative > 0 || c.sentimentNeutral > 0
     );
@@ -487,7 +536,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
     }
 
     return { donutData: [], donutCenterLabel: '', donutCenterValue: '' };
-  }, [donutMode, barChartData, filteredCandidates, palette, aiIntel]);
+  }, [donutMode, barChartData, filteredCandidates, palette, aiIntel, rawSentiment]);
 
   const { trendData, trendKeys } = useMemo(() => {
     const relevantPolls = polls
@@ -529,6 +578,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   }, [indexResults]);
 
   const stackedSentimentData = useMemo(() => {
+    if (rawSentiment.length > 0) return rawSentiment;
     const manual = filteredCandidates
       .filter((c) => c.socialMentions > 0 || c.sentimentPositive > 0 || c.sentimentNegative > 0)
       .map((c) => ({
@@ -547,7 +597,16 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       }));
     }
     return [];
-  }, [filteredCandidates, aiIntel]);
+  }, [filteredCandidates, aiIntel, rawSentiment]);
+
+  const handleClearCachedPortraits = () => {
+    setAutoPhotos({});
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('geotrexx_candidate_photos');
+      localStorage.removeItem('geotrexx_candidate_photos_by_name');
+    }
+    onNotice('success', 'CLEARED CACHED PORTRAITS. CLICK ANY CANDIDATE CIRCLE TO UPLOAD.');
+  };
 
   const handleAutoLocatePortraits = async () => {
     const missing = filteredCandidates.filter((c) => !c.photoUrl);
