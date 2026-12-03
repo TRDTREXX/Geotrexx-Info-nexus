@@ -329,7 +329,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
             name: c.fullName,
             pct: Math.round(displayPct * 10) / 10,
             lead: c.isLead,
-            photoUrl: c.photoVerified ? c.photoUrl : '',
+            photoUrl: c.photoUrl || getSharedPhoto(c.fullName) || '',
           };
         })
         .sort((a, b) => b.pct - a.pct);
@@ -478,6 +478,10 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
         i === cIdx ? { ...cand, [field]: value } : cand
       ),
     };
+    if (field === 'photoUrl' && typeof value === 'string' && value) {
+      const targetName = next[pIdx]?.candidates[cIdx]?.name;
+      if (targetName) saveSharedPhoto(targetName, value);
+    }
     setPortfolios(next);
   };
 
@@ -540,6 +544,42 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
   const removePortfolio = (pIdx: number) => {
     setPortfolios(portfolios.filter((_, i) => i !== pIdx));
   };
+
+  const getSharedPhoto = (name: string): string => {
+    if (typeof window === 'undefined' || !name) return '';
+    try {
+      const map = JSON.parse(localStorage.getItem('geotrexx_candidate_photos_by_name') || '{}');
+      return map[name.trim().toLowerCase()] || '';
+    } catch {
+      return '';
+    }
+  };
+
+  const saveSharedPhoto = (name: string, url: string) => {
+    if (typeof window === 'undefined' || !name || !url) return;
+    try {
+      const key = 'geotrexx_candidate_photos_by_name';
+      const map = JSON.parse(localStorage.getItem(key) || '{}');
+      map[name.trim().toLowerCase()] = url;
+      localStorage.setItem(key, JSON.stringify(map));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  useEffect(() => {
+    portfolios.forEach((p) =>
+      p.candidates.forEach((c) => {
+        if (c.name && c.photoUrl) saveSharedPhoto(c.name, c.photoUrl);
+      })
+    );
+  }, [portfolios]);
+
+  useEffect(() => {
+    candidates.forEach((c) => {
+      if (c.fullName && c.photoUrl) saveSharedPhoto(c.fullName, c.photoUrl);
+    });
+  }, [candidates]);
 
   const getInitials = (name: string) =>
     name
@@ -1477,9 +1517,9 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                               }`}
                             >
                               <div className="w-full h-full rounded-full border border-geotrexx-black overflow-hidden bg-white flex items-center justify-center">
-                                {cand.photoUrl ? (
+                                {(cand.photoUrl || getSharedPhoto(cand.name)) ? (
                                   <img
-                                    src={cand.photoUrl}
+                                    src={cand.photoUrl || getSharedPhoto(cand.name)}
                                     alt={cand.name}
                                     crossOrigin="anonymous"
                                     className="w-full h-full object-cover object-top rounded-full"

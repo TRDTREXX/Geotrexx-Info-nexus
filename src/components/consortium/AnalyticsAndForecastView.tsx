@@ -356,9 +356,21 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
 
   const filteredCandidates = useMemo(() => {
     const base = effectivePosId ? candidates.filter((c) => c.positionId === effectivePosId) : candidates;
+    let sharedByName: Record<string, string> = {};
+    if (typeof window !== 'undefined') {
+      try {
+        sharedByName = JSON.parse(localStorage.getItem('geotrexx_candidate_photos_by_name') || '{}');
+      } catch {
+        sharedByName = {};
+      }
+    }
     return base.map((c) => ({
       ...c,
-      photoUrl: c.photoUrl || autoPhotos[c.id] || '',
+      photoUrl:
+        c.photoUrl ||
+        autoPhotos[c.id] ||
+        sharedByName[c.fullName.trim().toLowerCase()] ||
+        '',
     }));
   }, [candidates, effectivePosId, autoPhotos]);
 
