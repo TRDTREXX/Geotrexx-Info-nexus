@@ -82,6 +82,8 @@ const STUDIO_TABS: Array<{ id: StudioTab; label: string }> = [
 
 export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome }) => {
   const cardRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const positionRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [activeTab, setActiveTab] = useState<StudioTab>('elections');
   const [exporting, setExporting] = useState(false);
 
@@ -570,30 +572,161 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
     }
   };
 
+  const exportFilter = (node: HTMLElement) => node?.dataset?.exportHide !== 'true';
+
+  const getImgDims = (dataUrl: string): Promise<{ w: number; h: number }> =>
+    new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+      img.onerror = reject;
+      img.src = dataUrl;
+    });
+
+  const handleDownloadPositionPNG = async (pIdx: number) => {
+    const el = positionRefs.current[pIdx];
+    if (!el) return;
+    try {
+      setExporting(true);
+      const dataUrl = await toPng(el, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: exportBg,
+        filter: exportFilter,
+      });
+      const slug = (portfolios[pIdx]?.office || `position-${pIdx + 1}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-');
+      const link = document.createElement('a');
+      link.download = `${(reportId || 'geotrexx').toLowerCase()}-${slug}-${cardTheme}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Failed to export position PNG:', err);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleDownloadPositionPDF = async (pIdx: number) => {
+    const posEl = positionRefs.current[pIdx];
+    if (!posEl) return;
+    try {
+      setExporting(true);
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageW = 210;
+      const pageH = 297;
+      const margin = 10;
+      const contentW = pageW - margin * 2;
+      let cursorY = margin;
+
+      if (isDark) {
+        pdf.setFillColor(13, 13, 13);
+        pdf.rect(0, 0, pageW, pageH, 'F');
+      }
+
+      if (headerRef.current) {
+        const hdrUrl = await toPng(headerRef.current, {
+          cacheBust: true,
+          pixelRatio: 2,
+          backgroundColor: exportBg,
+          filter: exportFilter,
+        });
+        const hdrDims = await getImgDims(hdrUrl);
+        const hdrH = (hdrDims.h * contentW) / hdrDims.w;
+        pdf.addImage(hdrUrl, 'PNG', margin, cursorY, contentW, hdrH);
+        cursorY += hdrH + 6;
+      }
+
+      const posUrl = await toPng(posEl, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: exportBg,
+        filter: exportFilter,
+      });
+      const posDims = await getImgDims(posUrl);
+      let drawW = contentW;
+      let drawH = (posDims.h * drawW) / posDims.w;
+      const maxH = pageH - cursorY - margin;
+      if (drawH > maxH) {
+        drawH = maxH;
+        drawW = (posDims.w * drawH) / posDims.h;
+      }
+      pdf.addImage(posUrl, 'PNG', margin + (contentW - drawW) / 2, cursorY, drawW, drawH);
+
+      const slug = (portfolios[pIdx]?.office || `position-${pIdx + 1}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-');
+      pdf.save(`${(reportId || 'geotrexx').toLowerCase()}-${slug}-${cardTheme}.pdf`);
+    } catch (err) {
+      console.error('Failed to export position PDF:', err);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const handleDownloadPDF = async () => {
     if (!cardRef.current) return;
     try {
       setExporting(true);
-      const el = cardRef.current;
-      const width = el.scrollWidth;
-      const height = el.scrollHeight;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageW = 210;
+      const pageH = 297;
+      const margin = 10;
+      const contentW = pageW - margin * 2;
+      let cursorY = margin;
 
-      const dataUrl = await toPng(el, {
-        cacheBust: true,
-        pixelRatio: 2,
-        width,
-        height,
-        backgroundColor: exportBg,
-      });
+      const paintBg = () => {
+        if (isDark) {
+          pdf.setFillColor(13, 13, 13);
+          pdf.rect(0, 0, pageW, pageH, 'F');
+        }
+      };
 
-      const pdf = new jsPDF({
-        orientation: height > width ? 'portrait' : 'landscape',
-        unit: 'px',
-        format: [width, height],
-      });
+      paintBg();
 
-      pdf.addImage(dataUrl, 'PNG', 0, 0, width, height);
-      pdf.save(`${(reportId || 'geotrexx').toLowerCase()}-${cardTheme}-briefing.pdf`);
+      if (headerRef.current) {
+        const hdrUrl = await toPng(headerRef.current, {
+          cacheBust: true,
+          pixelRatio: 2,
+          backgroundColor: exportBg,
+          filter: exportFilter,
+        });
+        const hdrDims = await getImgDims(hdrUrl);
+        const hdrH = (hdrDims.h * contentW) / hdrDims.w;
+        pdf.addImage(hdrUrl, 'PNG', margin, cursorY, contentW, hdrH);
+        cursorY += hdrH + 6;
+      }
+
+      for (let i = 0; i < portfolios.length; i++) {
+        const posEl = positionRefs.current[i];
+        if (!posEl) continue;
+        const posUrl = await toPng(posEl, {
+          cacheBust: true,
+          pixelRatio: 2,
+          backgroundColor: exportBg,
+          filter: exportFilter,
+        });
+        const posDims = await getImgDims(posUrl);
+        let drawW = contentW;
+        let drawH = (posDims.h * drawW) / posDims.w;
+
+        if (cursorY + drawH > pageH - margin) {
+          pdf.addPage();
+          paintBg();
+          cursorY = margin;
+        }
+
+        const maxH = pageH - margin * 2;
+        if (drawH > maxH) {
+          drawH = maxH;
+          drawW = (posDims.w * drawH) / posDims.h;
+        }
+
+        pdf.addImage(posUrl, 'PNG', margin + (contentW - drawW) / 2, cursorY, drawW, drawH);
+        cursorY += drawH + 5;
+      }
+
+      pdf.save(`${(reportId || 'geotrexx').toLowerCase()}-${cardTheme}-full-briefing.pdf`);
     } catch (err) {
       console.error('Failed to export PDF:', err);
     } finally {
@@ -1177,8 +1310,9 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                     }`}
                   />
                 </div>
+                <div ref={headerRef} className="relative z-10">
                 <div
-                  className={`relative z-10 w-full h-2.5 mb-6 ${
+                  className={`w-full h-2.5 mb-6 ${
                     isDark ? 'bg-geotrexx-crimson' : 'bg-geotrexx-black'
                   }`}
                 />
@@ -1257,10 +1391,13 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                   )}
                 </div>
 
+                </div>
+
                 <div className="relative z-10 space-y-6">
                   {portfolios.map((portfolio, idx) => (
                     <div
                       key={portfolio.id || idx}
+                      ref={(el) => { positionRefs.current[idx] = el; }}
                       className={`border-2 border-l-[10px] p-6 poll-card ${
                         isDark
                           ? 'bg-[#161616] border-neutral-700'
@@ -1294,17 +1431,37 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                             KEY SIGNAL: {portfolio.metric}
                           </p>
                         </div>
-                        <span
-                          className={`text-[10px] font-mono font-bold uppercase tracking-widest px-3 py-1 self-start sm:self-center ${
-                            portfolio.volatile
-                              ? isDark
-                                ? 'bg-white text-black'
-                                : 'bg-geotrexx-black text-white'
-                              : 'bg-geotrexx-crimson text-white'
-                          }`}
-                        >
-                          {portfolio.status}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                          <span
+                            className={`text-[10px] font-mono font-bold uppercase tracking-widest px-3 py-1 ${
+                              portfolio.volatile
+                                ? isDark
+                                  ? 'bg-white text-black'
+                                  : 'bg-geotrexx-black text-white'
+                                : 'bg-geotrexx-crimson text-white'
+                            }`}
+                          >
+                            {portfolio.status}
+                          </span>
+                          <button
+                            type="button"
+                            data-export-hide="true"
+                            disabled={exporting}
+                            onClick={() => handleDownloadPositionPDF(idx)}
+                            className="px-2 py-1 bg-geotrexx-crimson text-white text-[10px] font-mono font-bold uppercase cursor-pointer no-print"
+                          >
+                            PDF
+                          </button>
+                          <button
+                            type="button"
+                            data-export-hide="true"
+                            disabled={exporting}
+                            onClick={() => handleDownloadPositionPNG(idx)}
+                            className="px-2 py-1 bg-geotrexx-black text-white text-[10px] font-mono font-bold uppercase cursor-pointer no-print"
+                          >
+                            PNG
+                          </button>
+                        </div>
                       </div>
 
                       <div className="space-y-5">
