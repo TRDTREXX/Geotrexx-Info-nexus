@@ -72,6 +72,13 @@ interface GeminiIntelResult {
     negative: number;
     compositeScore?: number;
   }>;
+  candidateSentiments?: Array<{
+    name: string;
+    positive: number;
+    neutral: number;
+    negative: number;
+    compositeScore?: number;
+  }>;
   methodologyNote?: string;
 }
 
@@ -334,6 +341,8 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   const [aiError, setAiError] = useState<string>('');
   const [autoPhotos, setAutoPhotos] = useState<Record<string, string>>({});
   const [locatingPhotos, setLocatingPhotos] = useState<boolean>(false);
+  const [autoPhotos, setAutoPhotos] = useState<Record<string, string>>({});
+  const [locatingPhotos, setLocatingPhotos] = useState<boolean>(false);
 
   useEffect(() => {
     if (activeElection) {
@@ -568,6 +577,37 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
     );
   };
 
+  const handleAutoLocatePortraits = async () => {
+    const missing = filteredCandidates.filter((c) => !c.photoUrl);
+    if (missing.length === 0) {
+      onNotice('success', 'ALL CANDIDATES ALREADY HAVE PORTRAITS LOADED.');
+      return;
+    }
+    setLocatingPhotos(true);
+    let foundCount = 0;
+    const nextMap: Record<string, string> = { ...autoPhotos };
+    for (const cand of missing) {
+      try {
+        const res = await fetch(`/api/consortium/locate-portrait?name=${encodeURIComponent(cand.fullName)}`);
+        const data = await res.json();
+        if (data?.dataUrl) {
+          nextMap[cand.id] = data.dataUrl;
+          foundCount++;
+        }
+      } catch {
+        // skip if unavailable
+      }
+    }
+    setAutoPhotos(nextMap);
+    setLocatingPhotos(false);
+    onNotice(
+      foundCount > 0 ? 'success' : 'error',
+      foundCount > 0
+        ? `LOADED ${foundCount} CANDIDATE PORTRAIT(S) AUTOMATICALLY.`
+        : 'NO PUBLIC PORTRAITS FOUND FOR THESE NAMES. UPLOAD THEM IN TAB 2.'
+    );
+  };
+
   const handleRunGeminiIntel = async () => {
     if (!activeElection) {
       onNotice('error', 'SELECT AN ELECTION FIRST BEFORE RUNNING CONSORTIUM ENGINE.');
@@ -710,6 +750,15 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               className="px-3 py-1.5 border-2 border-geotrexx-black bg-white text-geotrexx-black hover:bg-[#C8102E] hover:text-white font-bold uppercase cursor-pointer transition-colors"
             >
               Colors: {palette.label}
+            </button>
+
+            <button
+              type="button"
+              disabled={locatingPhotos || filteredCandidates.length === 0}
+              onClick={handleAutoLocatePortraits}
+              className="px-3 py-1.5 border-2 border-geotrexx-black bg-white text-geotrexx-black hover:bg-geotrexx-black hover:text-white font-bold uppercase cursor-pointer transition-colors disabled:opacity-50"
+            >
+              {locatingPhotos ? 'Finding Photos...' : 'Auto-Load Portraits'}
             </button>
 
             <button
