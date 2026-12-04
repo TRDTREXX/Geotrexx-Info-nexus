@@ -119,6 +119,20 @@ const PALETTES = {
   },
 };
 
+function findScoreByName(map: Record<string, number> | undefined, fullName: string): number | null {
+  if (!map) return null;
+  const target = fullName.trim().toLowerCase();
+  const keys = Object.keys(map);
+  const exact = keys.find((k) => k.trim().toLowerCase() === target);
+  if (exact) return Number(map[exact]) || 0;
+  const parts = target.split(/s+/).filter((p) => p.length > 2);
+  const partial = keys.find((k) => {
+    const kl = k.toLowerCase();
+    return parts.some((p) => kl.includes(p)) || kl.includes(target) || target.includes(kl);
+  });
+  return partial ? Number(map[partial]) || 0 : null;
+}
+
 const getInitials = (name: string) =>
   name
     .split(' ')
@@ -388,6 +402,13 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   const [aiLoading, setAiLoading] = useState<boolean>(false);
   const [aiIntel, setAiIntel] = useState<GeminiIntelResult | null>(null);
   const [aiError, setAiError] = useState<string>('');
+  const [showManualEditor, setShowManualEditor] = useState<boolean>(false);
+  const [manualMetrics, setManualMetrics] = useState<{
+    regional: Record<string, { accra: number; ashanti: number; central: number }>;
+    momentum: Record<string, { w1: number; w2: number; w3: number; current: number }>;
+    radar: Record<string, Record<string, number>>;
+    sentiment: Record<string, { positive: number; neutral: number; negative: number }>;
+  }>({ regional: {}, momentum: {}, radar: {}, sentiment: {} });
   const [rawSentiment, setRawSentiment] = useState<
     Array<{ name: string; positive: number; neutral: number; negative: number }>
   >(() => {
@@ -464,6 +485,50 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
     }));
   }, [candidates, effectivePosId, autoPhotos]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !effectivePosId) return;
+    try {
+      const saved = localStorage.getItem(`geotrexx_manual_metrics_${effectivePosId}`);
+      if (saved) setManualMetrics(JSON.parse(saved));
+      else setManualMetrics({ regional: {}, momentum: {}, radar: {}, sentiment: {} });
+    } catch {
+      setManualMetrics({ regional: {}, momentum: {}, radar: {}, sentiment: {} });
+    }
+  }, [effectivePosId]);
+
+  const updateManualMetric = (
+    section: 'regional' | 'momentum' | 'radar' | 'sentiment',
+    candName: string,
+    field: string,
+    value: number
+  ) => {
+    setManualMetrics((prev) => {
+      const next = {
+        ...prev,
+        [section]: {
+          ...prev[section],
+          [candName]: {
+            ...(prev[section]?.[candName] || {}),
+            [field]: Number.isFinite(value) ? value : 0,
+          },
+        },
+      };
+      if (typeof window !== 'undefined' && effectivePosId) {
+        localStorage.setItem(`geotrexx_manual_metrics_${effectivePosId}`, JSON.stringify(next));
+      }
+      return next;
+    });
+  };
+
+  const clearManualMetrics = () => {
+    const empty = { regional: {}, momentum: {}, radar: {}, sentiment: {} };
+    setManualMetrics(empty);
+    if (typeof window !== 'undefined' && effectivePosId) {
+      localStorage.removeItem(`geotrexx_manual_metrics_${effectivePosId}`);
+    }
+    onNotice('success', 'CLEARED MANUAL METRIC OVERRIDES FOR THIS POSITION.');
+  };
+
   const activeWeights = simWeights || activeElection?.indexWeights;
 
   const indexResults = useMemo(() => {
@@ -503,23 +568,37 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   }, [indexResults, forecast]);
 
   const { regionalChartData, regionalKeys } = useMemo(() => {
-    if (regionalMatrix.length === 0) {
-      if (aiIntel?.regionalBreakdown && aiIntel.regionalBreakdown.length > 0) {
-        const activeNames = filteredCandidates.map((c) => c.fullName);
-        const rows = aiIntel.regionalBreakdown.map((item) => {
-          const entry: Record<string, string | number> = { region: item.region };
-          activeNames.forEach((name) => {
-            const matchKey = Object.keys(item.scores || {}).find(
-              (k) => k.toLowerCase() === name.toLowerCase()
-            );
-            entry[name] = matchKey ? Number(Number(item.scores[matchKey]).toFixed(1)) : 0;
-          });
-          return entry;
+    const activeNames = filteredCandidates.map((c) => c.fullName);
+    const hasManual = Object.keys(manualMetrics.regional || {}).length > 0;
+
+    if (hasManual && activeNames.length > 0) {
+      const rows = [
+        { region: 'Greater Accra', key: 'accra' as const },
+        { region: 'Ashanti', key: 'ashanti' as const },
+        { region: 'Central', key: 'central' as const },
+      ].map(({ region, key }) => {
+        const entry: Record<string, string | number> = { region };
+        activeNames.forEach((name) => {
+          entry[name] = Number((manualMetrics.regional[name]?.[key] ?? 0).toFixed(1));
         });
-        return { regionalChartData: rows, regionalKeys: activeNames.slice(0, 5) };
-      }
-      return { regionalChartData: [], regionalKeys: [] };
+        return entry;
+      });
+      return { regionalChartData: rows, regionalKeys: activeNames.slice(0, 6) };
     }
+
+    if (aiIntel?.regionalBreakdown && aiIntel.regionalBreakdown.length > 0 && activeNames.length > 0) {
+      const rows = aiIntel.regionalBreakdown.map((item) => {
+        const entry: Record<string, string | number> = { region: item.region };
+        activeNames.forEach((name) => {
+          const val = findScoreByName(item.scores, name);
+          entry[name] = val !== null ? Number(val.toFixed(1)) : 0;
+        });
+        return entry;
+      });
+      return { regionalChartData: rows, regionalKeys: activeNames.slice(0, 6) };
+    }
+
+    if (regionalMatrix.length === 0) return { regionalChartData: [], regionalKeys: [] };
     const candTotals: Record<string, number> = {};
     regionalMatrix.forEach((row) => {
       Object.entries(row.scoresByCandidate).forEach(([cName, val]) => {
@@ -530,7 +609,6 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       .sort((a, b) => b[1] - a[1])
       .slice(0, 4)
       .map(([k]) => k);
-
     const rows = regionalMatrix.map((row) => {
       const entry: Record<string, string | number> = { region: row.region };
       topKeys.forEach((k) => {
@@ -539,7 +617,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       return entry;
     });
     return { regionalChartData: rows, regionalKeys: topKeys };
-  }, [regionalMatrix, aiIntel, filteredCandidates]);
+  }, [regionalMatrix, aiIntel, filteredCandidates, manualMetrics.regional]);
 
   const { donutData, donutCenterLabel, donutCenterValue } = useMemo(() => {
     if (donutMode === 'share') {
@@ -609,6 +687,38 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   }, [donutMode, barChartData, filteredCandidates, palette, aiIntel, rawSentiment]);
 
   const { trendData, trendKeys } = useMemo(() => {
+    const activeNames = filteredCandidates.map((c) => c.fullName);
+    const hasManual = Object.keys(manualMetrics.momentum || {}).length > 0;
+
+    if (hasManual && activeNames.length > 0) {
+      const waves: Array<{ label: string; key: 'w1' | 'w2' | 'w3' | 'current' }> = [
+        { label: 'Wave 1', key: 'w1' },
+        { label: 'Wave 2', key: 'w2' },
+        { label: 'Wave 3', key: 'w3' },
+        { label: 'Current', key: 'current' },
+      ];
+      const rows = waves.map(({ label, key }) => {
+        const row: Record<string, string | number> = { date: label };
+        activeNames.forEach((name) => {
+          row[name] = Number((manualMetrics.momentum[name]?.[key] ?? 0).toFixed(1));
+        });
+        return row;
+      });
+      return { trendData: rows, trendKeys: activeNames.slice(0, 6) };
+    }
+
+    if (aiIntel?.pollingMomentum && aiIntel.pollingMomentum.length > 0 && activeNames.length > 0) {
+      const rows = aiIntel.pollingMomentum.map((wave) => {
+        const row: Record<string, string | number> = { date: wave.date };
+        activeNames.forEach((name) => {
+          const val = findScoreByName(wave.scores, name);
+          row[name] = val !== null ? Number(val.toFixed(1)) : 0;
+        });
+        return row;
+      });
+      return { trendData: rows, trendKeys: activeNames.slice(0, 6) };
+    }
+
     const relevantPolls = polls
       .filter((p) => (!p.positionId || p.positionId === effectivePosId) && p.results.length > 0)
       .sort((a, b) => (a.fieldworkEnd || a.fieldworkStart).localeCompare(b.fieldworkEnd || b.fieldworkStart));
@@ -630,43 +740,48 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       return { trendData: rows, trendKeys: keys };
     }
 
-    if (aiIntel?.pollingMomentum && aiIntel.pollingMomentum.length > 0) {
-      const activeNames = filteredCandidates.map((c) => c.fullName);
-      const rows = aiIntel.pollingMomentum.map((wave) => {
-        const row: Record<string, string | number> = { date: wave.date };
-        activeNames.forEach((name) => {
-          const matchKey = Object.keys(wave.scores || {}).find(
-            (k) => k.toLowerCase() === name.toLowerCase()
-          );
-          row[name] = matchKey ? Number(Number(wave.scores[matchKey]).toFixed(1)) : 0;
+    return { trendData: [], trendKeys: [] };
+  }, [polls, effectivePosId, aiIntel, filteredCandidates, manualMetrics.momentum]);
+
+  const { radarData, radarKeys } = useMemo(() => {
+    const activeNames = filteredCandidates.map((c) => c.fullName);
+    const hasManual = Object.keys(manualMetrics.radar || {}).length > 0;
+
+    if (hasManual && activeNames.length > 0) {
+      const topNames = activeNames.slice(0, 4);
+      const rows = WEIGHT_LABELS.map((dim) => {
+        const row: Record<string, string | number> = { dimension: dim.label };
+        topNames.forEach((name) => {
+          row[name] = Number(manualMetrics.radar[name]?.[dim.key] ?? 0);
         });
         return row;
       });
-      return { trendData: rows, trendKeys: activeNames.slice(0, 5) };
+      return { radarData: rows, radarKeys: topNames };
     }
 
-    return { trendData: [], trendKeys: [] };
-  }, [polls, effectivePosId, aiIntel, filteredCandidates]);
-
-  const { radarData, radarKeys } = useMemo(() => {
-    if (aiIntel?.radarProfiles && aiIntel.radarProfiles.length > 0) {
-      const activeNames = filteredCandidates.map((c) => c.fullName);
+    if (aiIntel?.radarProfiles && aiIntel.radarProfiles.length > 0 && activeNames.length > 0) {
       const matched = activeNames
-        .map((name) =>
-          aiIntel.radarProfiles!.find((p) => p.name.toLowerCase() === name.toLowerCase())
-        )
-        .filter(Boolean) as NonNullable<GeminiIntelResult['radarProfiles']>;
+        .map((name) => {
+          const target = name.toLowerCase();
+          return {
+            name,
+            prof: aiIntel.radarProfiles!.find(
+              (p) => p.name.toLowerCase() === target || target.includes(p.name.toLowerCase()) || p.name.toLowerCase().includes(target)
+            ),
+          };
+        })
+        .filter((x) => x.prof);
 
       if (matched.length > 0) {
         const top = matched.slice(0, 4);
         const rows = WEIGHT_LABELS.map((dim) => {
           const row: Record<string, string | number> = { dimension: dim.label };
-          top.forEach((prof) => {
-            row[prof.name] = Number((prof as any)[dim.key] ?? 0);
+          top.forEach(({ name, prof }) => {
+            row[name] = Number((prof as any)[dim.key] ?? 0);
           });
           return row;
         });
-        return { radarData: rows, radarKeys: top.map((p) => p.name) };
+        return { radarData: rows, radarKeys: top.map((x) => x.name) };
       }
     }
 
@@ -681,33 +796,52 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       return row;
     });
     return { radarData: rows, radarKeys: top.map((r) => r.candidate.fullName) };
-  }, [indexResults, aiIntel, filteredCandidates]);
+  }, [indexResults, aiIntel, filteredCandidates, manualMetrics.radar]);
 
   const stackedSentimentData = useMemo(() => {
-    if (rawSentiment.length > 0) return rawSentiment;
-    const manual = filteredCandidates
-      .filter((c) => c.socialMentions > 0 || c.sentimentPositive > 0 || c.sentimentNegative > 0)
-      .map((c) => ({
-        name: c.fullName,
-        positive: c.sentimentPositive,
-        negative: c.sentimentNegative,
-        neutral: c.sentimentNeutral,
-      }));
-    if (manual.length > 0) return manual;
-    if (aiIntel?.candidateSentiments && aiIntel.candidateSentiments.length > 0) {
-      const activeNames = new Set(filteredCandidates.map((c) => c.fullName.toLowerCase()));
-      const scoped = aiIntel.candidateSentiments.filter(
-        (s) => activeNames.size === 0 || activeNames.has(s.name.toLowerCase())
-      );
-      return (scoped.length > 0 ? scoped : aiIntel.candidateSentiments).map((s) => {
-        const p = Math.max(0, Math.round(Number(s.positive) || 0));
-        const n = Math.max(0, Math.round(Number(s.neutral) || 0));
-        const g = Math.max(0, 100 - p - n);
-        return { name: s.name, positive: p, neutral: n, negative: g };
+    const normalizeRow = (name: string, pRaw: number, nRaw: number, gRaw: number) => {
+      const p = Math.max(0, Math.round(Number(pRaw) || 0));
+      const n = Math.max(0, Math.round(Number(nRaw) || 0));
+      const g = Math.max(0, Math.round(Number(gRaw) || 0));
+      const sum = p + n + g;
+      if (sum === 0) return { name, positive: 0, neutral: 0, negative: 0 };
+      const positive = Math.round((p / sum) * 100);
+      const neutral = Math.round((n / sum) * 100);
+      const negative = Math.max(0, 100 - positive - neutral);
+      return { name, positive, neutral, negative };
+    };
+
+    const hasManual = Object.keys(manualMetrics.sentiment || {}).length > 0;
+    if (hasManual && filteredCandidates.length > 0) {
+      return filteredCandidates.map((c) => {
+        const m = manualMetrics.sentiment[c.fullName] || { positive: 50, neutral: 30, negative: 20 };
+        return normalizeRow(c.fullName, m.positive, m.neutral, m.negative);
       });
     }
-    return [];
-  }, [filteredCandidates, aiIntel, rawSentiment]);
+
+    if (rawSentiment.length > 0) {
+      return rawSentiment.map((r) => normalizeRow(r.name, r.positive, r.neutral, r.negative));
+    }
+
+    if (aiIntel?.candidateSentiments && aiIntel.candidateSentiments.length > 0) {
+      const activeNames = filteredCandidates.map((c) => c.fullName);
+      if (activeNames.length > 0) {
+        return activeNames.map((name) => {
+          const hit = aiIntel.candidateSentiments!.find(
+            (s) => s.name.toLowerCase() === name.toLowerCase() || name.toLowerCase().includes(s.name.toLowerCase())
+          );
+          return hit
+            ? normalizeRow(name, hit.positive, hit.neutral, hit.negative)
+            : normalizeRow(name, 50, 30, 20);
+        });
+      }
+      return aiIntel.candidateSentiments.map((s) => normalizeRow(s.name, s.positive, s.neutral, s.negative));
+    }
+
+    return filteredCandidates
+      .filter((c) => c.socialMentions > 0 || c.sentimentPositive > 0 || c.sentimentNegative > 0)
+      .map((c) => normalizeRow(c.fullName, c.sentimentPositive, c.sentimentNeutral, c.sentimentNegative));
+  }, [filteredCandidates, aiIntel, rawSentiment, manualMetrics.sentiment]);
 
   const handleClearCachedPortraits = () => {
     setAutoPhotos({});
@@ -919,6 +1053,14 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             >
               {aiLoading ? 'Aggregating Data...' : 'Run Consortium Engine'}
             </button>
+
+            <button
+              type="button"
+              onClick={() => setShowManualEditor((v) => !v)}
+              className="px-3 py-1.5 border-2 border-geotrexx-black bg-white text-geotrexx-black hover:bg-geotrexx-black hover:text-white font-bold uppercase cursor-pointer transition-colors"
+            >
+              {showManualEditor ? 'Close Manual Editor' : 'Manual Metrics Editor'}
+            </button>
           </div>
         </div>
 
@@ -928,6 +1070,120 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           onChange={setOrgLogoUrl}
           placeholder="Upload party/organisation logo from PC or paste image URL..."
         />
+
+        {showManualEditor && filteredCandidates.length > 0 && (
+          <div className="border-t-2 border-geotrexx-black pt-4 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-mono font-black uppercase text-[#C8102E]">
+                Manual Metrics Override ({activePosition?.title || 'Active Position'}) ? Overrides All Charts Live
+              </span>
+              <button
+                type="button"
+                onClick={clearManualMetrics}
+                className="px-2.5 py-1 border border-geotrexx-black text-[10px] font-mono font-bold uppercase hover:bg-[#C8102E] hover:text-white cursor-pointer"
+              >
+                Reset Manual Overrides
+              </button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-[11px] font-mono">
+                <thead>
+                  <tr className="border-b-2 border-geotrexx-black bg-gray-100 text-[10px] uppercase">
+                    <th className="p-2">Candidate</th>
+                    <th className="p-2">Accra %</th>
+                    <th className="p-2">Ashanti %</th>
+                    <th className="p-2">Central %</th>
+                    <th className="p-2">W1 %</th>
+                    <th className="p-2">W2 %</th>
+                    <th className="p-2">W3 %</th>
+                    <th className="p-2">Current %</th>
+                    <th className="p-2">Pos %</th>
+                    <th className="p-2">Neu %</th>
+                    <th className="p-2">Neg %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredCandidates.map((c) => {
+                    const reg = manualMetrics.regional[c.fullName] || { accra: 0, ashanti: 0, central: 0 };
+                    const mom = manualMetrics.momentum[c.fullName] || { w1: 0, w2: 0, w3: 0, current: 0 };
+                    const sen = manualMetrics.sentiment[c.fullName] || { positive: 0, neutral: 0, negative: 0 };
+                    return (
+                      <tr key={c.id} className="border-b border-gray-200">
+                        <td className="p-2 font-bold whitespace-nowrap">{c.fullName}</td>
+                        {(['accra', 'ashanti', 'central'] as const).map((k) => (
+                          <td key={k} className="p-1">
+                            <input
+                              type="number"
+                              value={reg[k] ?? ''}
+                              onChange={(e) => updateManualMetric('regional', c.fullName, k, parseFloat(e.target.value))}
+                              className="w-14 border border-geotrexx-black px-1 py-0.5 text-xs"
+                            />
+                          </td>
+                        ))}
+                        {(['w1', 'w2', 'w3', 'current'] as const).map((k) => (
+                          <td key={k} className="p-1">
+                            <input
+                              type="number"
+                              value={mom[k] ?? ''}
+                              onChange={(e) => updateManualMetric('momentum', c.fullName, k, parseFloat(e.target.value))}
+                              className="w-14 border border-geotrexx-black px-1 py-0.5 text-xs"
+                            />
+                          </td>
+                        ))}
+                        {(['positive', 'neutral', 'negative'] as const).map((k) => (
+                          <td key={k} className="p-1">
+                            <input
+                              type="number"
+                              value={sen[k] ?? ''}
+                              onChange={(e) => updateManualMetric('sentiment', c.fullName, k, parseFloat(e.target.value))}
+                              className="w-14 border border-geotrexx-black px-1 py-0.5 text-xs"
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-[11px] font-mono">
+                <thead>
+                  <tr className="border-b-2 border-geotrexx-black bg-gray-100 text-[10px] uppercase">
+                    <th className="p-2">7-Dim Radar Candidate</th>
+                    {WEIGHT_LABELS.map((w) => (
+                      <th key={w.key} className="p-2">{w.label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredCandidates.map((c) => {
+                    const rad = manualMetrics.radar[c.fullName] || {};
+                    return (
+                      <tr key={c.id} className="border-b border-gray-200">
+                        <td className="p-2 font-bold whitespace-nowrap">{c.fullName}</td>
+                        {WEIGHT_LABELS.map((w) => (
+                          <td key={w.key} className="p-1">
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={rad[w.key] ?? ''}
+                              onChange={(e) => updateManualMetric('radar', c.fullName, w.key, parseFloat(e.target.value))}
+                              className="w-14 border border-geotrexx-black px-1 py-0.5 text-xs"
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* GEMINI AI ELECTORAL INTELLIGENCE OUTPUT CARD */}
