@@ -500,19 +500,22 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
     section: 'regional' | 'momentum' | 'radar' | 'sentiment',
     candName: string,
     field: string,
-    value: number
+    value: number | undefined
   ) => {
     setManualMetrics((prev) => {
-      const next = {
-        ...prev,
-        [section]: {
-          ...prev[section],
-          [candName]: {
-            ...(prev[section]?.[candName] || {}),
-            [field]: Number.isFinite(value) ? value : 0,
-          },
-        },
-      };
+      const prevCand = { ...(prev[section]?.[candName] || {}) } as Record<string, number>;
+      if (value === undefined || !Number.isFinite(value)) {
+        delete prevCand[field];
+      } else {
+        prevCand[field] = value;
+      }
+      const nextSection = { ...prev[section] } as Record<string, any>;
+      if (Object.keys(prevCand).length === 0) {
+        delete nextSection[candName];
+      } else {
+        nextSection[candName] = prevCand;
+      }
+      const next = { ...prev, [section]: nextSection };
       if (typeof window !== 'undefined' && effectivePosId) {
         localStorage.setItem(`geotrexx_manual_metrics_${effectivePosId}`, JSON.stringify(next));
       }
@@ -570,53 +573,73 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   const { regionalChartData, regionalKeys } = useMemo(() => {
     const activeNames = filteredCandidates.map((c) => c.fullName);
     const hasManual = Object.keys(manualMetrics.regional || {}).length > 0;
+    const regionKeyMap: Record<string, 'accra' | 'ashanti' | 'central'> = {
+      'Greater Accra': 'accra',
+      Ashanti: 'ashanti',
+      Central: 'central',
+    };
 
-    if (hasManual && activeNames.length > 0) {
-      const rows = [
-        { region: 'Greater Accra', key: 'accra' as const },
-        { region: 'Ashanti', key: 'ashanti' as const },
-        { region: 'Central', key: 'central' as const },
-      ].map(({ region, key }) => {
-        const entry: Record<string, string | number> = { region };
-        activeNames.forEach((name) => {
-          entry[name] = Number((manualMetrics.regional[name]?.[key] ?? 0).toFixed(1));
-        });
-        return entry;
-      });
-      return { regionalChartData: rows, regionalKeys: activeNames.slice(0, 6) };
-    }
+    const getManualVal = (name: string, regionName: string): number | null => {
+      const k = regionKeyMap[regionName];
+      if (!k) return null;
+      const v = (manualMetrics.regional?.[name] as any)?.[k];
+      return typeof v === 'number' && Number.isFinite(v) ? v : null;
+    };
 
+    // 1. Consortium Engine base + cell-by-cell manual overrides
     if (aiIntel?.regionalBreakdown && aiIntel.regionalBreakdown.length > 0 && activeNames.length > 0) {
       const rows = aiIntel.regionalBreakdown.map((item) => {
         const entry: Record<string, string | number> = { region: item.region };
         activeNames.forEach((name) => {
-          const val = findScoreByName(item.scores, name);
-          entry[name] = val !== null ? Number(val.toFixed(1)) : 0;
+          const manualVal = getManualVal(name, item.region);
+          const engineVal = findScoreByName(item.scores, name);
+          const finalVal = manualVal !== null ? manualVal : (engineVal ?? 0);
+          entry[name] = Number(finalVal.toFixed(1));
         });
         return entry;
       });
       return { regionalChartData: rows, regionalKeys: activeNames.slice(0, 6) };
     }
 
-    if (regionalMatrix.length === 0) return { regionalChartData: [], regionalKeys: [] };
-    const candTotals: Record<string, number> = {};
-    regionalMatrix.forEach((row) => {
-      Object.entries(row.scoresByCandidate).forEach(([cName, val]) => {
-        candTotals[cName] = (candTotals[cName] || 0) + val;
+    // 2. Live Field Reports base + cell-by-cell manual overrides
+    if (regionalMatrix.length > 0) {
+      const candTotals: Record<string, number> = {};
+      regionalMatrix.forEach((row) => {
+        Object.entries(row.scoresByCandidate).forEach(([cName, val]) => {
+          candTotals[cName] = (candTotals[cName] || 0) + val;
+        });
       });
-    });
-    const topKeys = Object.entries(candTotals)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 4)
-      .map(([k]) => k);
-    const rows = regionalMatrix.map((row) => {
-      const entry: Record<string, string | number> = { region: row.region };
-      topKeys.forEach((k) => {
-        entry[k] = Number((row.scoresByCandidate[k] ?? 0).toFixed(1));
+      const topKeys = Object.entries(candTotals)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .map(([k]) => k);
+      const keys = activeNames.length > 0 && hasManual ? activeNames.slice(0, 6) : topKeys;
+      const rows = regionalMatrix.map((row) => {
+        const entry: Record<string, string | number> = { region: row.region };
+        keys.forEach((k) => {
+          const manualVal = getManualVal(k, row.region);
+          const dbVal = row.scoresByCandidate[k] ?? 0;
+          entry[k] = Number((manualVal !== null ? manualVal : dbVal).toFixed(1));
+        });
+        return entry;
       });
-      return entry;
-    });
-    return { regionalChartData: rows, regionalKeys: topKeys };
+      return { regionalChartData: rows, regionalKeys: keys };
+    }
+
+    // 3. Pure Manual Regional Override (when neither Engine nor Field Reports exist yet)
+    if (hasManual && activeNames.length > 0) {
+      const rows = (['Greater Accra', 'Ashanti', 'Central'] as const).map((region) => {
+        const entry: Record<string, string | number> = { region };
+        activeNames.forEach((name) => {
+          const manualVal = getManualVal(name, region);
+          entry[name] = Number((manualVal ?? 0).toFixed(1));
+        });
+        return entry;
+      });
+      return { regionalChartData: rows, regionalKeys: activeNames.slice(0, 6) };
+    }
+
+    return { regionalChartData: [], regionalKeys: [] };
   }, [regionalMatrix, aiIntel, filteredCandidates, manualMetrics.regional]);
 
   const { donutData, donutCenterLabel, donutCenterValue } = useMemo(() => {
@@ -914,9 +937,15 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           sentimentSignals: fieldReports.slice(0, 20),
         }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: any = null;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error('Consortium engine timed out. Please click Run Consortium Engine again.');
+      }
       if (!res.ok) {
-        throw new Error(data.error || 'Consortium analysis engine temporarily unavailable.');
+        throw new Error(data?.error || 'Consortium analysis engine temporarily unavailable.');
       }
       setAiIntel(data);
       onNotice('success', 'CONSORTIUM FORECAST & SENTIMENT AGGREGATION COMPLETE.');
@@ -1105,7 +1134,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                 </thead>
                 <tbody>
                   {filteredCandidates.map((c) => {
-                    const reg = manualMetrics.regional[c.fullName] || { accra: 0, ashanti: 0, central: 0 };
+                    const reg = (manualMetrics.regional[c.fullName] || {}) as Partial<{ accra: number; ashanti: number; central: number }>;
                     const mom = manualMetrics.momentum[c.fullName] || { w1: 0, w2: 0, w3: 0, current: 0 };
                     const sen = manualMetrics.sentiment[c.fullName] || { positive: 0, neutral: 0, negative: 0 };
                     return (
@@ -1116,7 +1145,8 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                             <input
                               type="number"
                               value={reg[k] ?? ''}
-                              onChange={(e) => updateManualMetric('regional', c.fullName, k, parseFloat(e.target.value))}
+                              placeholder="Auto"
+                              onChange={(e) => updateManualMetric('regional', c.fullName, k, e.target.value === '' ? undefined : parseFloat(e.target.value))}
                               className="w-14 border border-geotrexx-black px-1 py-0.5 text-xs"
                             />
                           </td>

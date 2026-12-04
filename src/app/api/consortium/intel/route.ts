@@ -1,4 +1,13 @@
 ﻿import { NextResponse } from 'next/server';
+
+export const maxDuration = 30;
+
+function withTimeout<T>(promise: Promise<T>, ms = 5500): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Timeout')), ms)),
+  ]);
+}
 import { GoogleGenAI } from '@google/genai';
 
 const LIVE_GEMINI_MODELS = [
@@ -229,7 +238,7 @@ Return ONLY valid JSON with ALL fields populated for EVERY candidate:
       const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
       for (const model of LIVE_GEMINI_MODELS) {
         try {
-          const response = await ai.models.generateContent({
+          const response = await withTimeout(ai.models.generateContent({
             model,
             contents: prompt,
             config: { responseMimeType: 'application/json' },
