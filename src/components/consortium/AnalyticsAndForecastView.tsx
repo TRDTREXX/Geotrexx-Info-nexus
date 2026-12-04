@@ -73,6 +73,24 @@ interface GeminiIntelResult {
     negative: number;
     compositeScore?: number;
   }>;
+  regionalBreakdown?: Array<{
+    region: string;
+    scores: Record<string, number>;
+  }>;
+  pollingMomentum?: Array<{
+    date: string;
+    scores: Record<string, number>;
+  }>;
+  radarProfiles?: Array<{
+    name: string;
+    delegateSupport: number;
+    surveyPerformance: number;
+    recognition: number;
+    favourability: number;
+    groundAppeal: number;
+    regionalReach: number;
+    campaignMomentum: number;
+  }>;
   methodologyNote?: string;
 }
 
@@ -191,8 +209,10 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
         </div>
       </div>
 
+      <div className="overflow-x-auto">
       <div
         ref={cardRef}
+        style={{ minWidth: cardCandidates.length > 3 ? `${Math.max(760, cardCandidates.length * 195)}px` : undefined }}
         className={`relative overflow-hidden border-2 border-t-0 p-5 sm:p-6 ${
           darkTheme
             ? 'bg-[#08080A] text-white border-[#1F2937]'
@@ -275,7 +295,7 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
 
         {/* Candidate Portraits Strip (Shows real faces clearly on every exported PNG) */}
         {cardCandidates.length > 0 && (
-          <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 mb-4 pb-3.5 px-1 border-b border-dashed border-gray-500/30">
+          <div className="relative z-10 flex flex-nowrap items-center justify-between gap-5 mb-4 pb-3.5 px-1 border-b border-dashed border-gray-500/30">
             {cardCandidates.map((cand) => (
               <div key={cand.id} className="flex items-center gap-2">
                 <div
@@ -301,7 +321,7 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
                   )}
                 </div>
                 <span
-                  className={`text-[10px] font-mono font-bold uppercase leading-tight break-words ${
+                  className={`text-[10px] font-mono font-bold uppercase leading-tight whitespace-nowrap ${
                     darkTheme ? 'text-gray-200' : 'text-geotrexx-black'
                   }`}
                 >
@@ -331,6 +351,7 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
             <span className="text-[#C8102E]">WWW.GEOTREXX.COM</span>
           </span>
         </div>
+      </div>
       </div>
     </div>
   );
@@ -483,6 +504,20 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
 
   const { regionalChartData, regionalKeys } = useMemo(() => {
     if (regionalMatrix.length === 0) {
+      if (aiIntel?.regionalBreakdown && aiIntel.regionalBreakdown.length > 0) {
+        const activeNames = filteredCandidates.map((c) => c.fullName);
+        const rows = aiIntel.regionalBreakdown.map((item) => {
+          const entry: Record<string, string | number> = { region: item.region };
+          activeNames.forEach((name) => {
+            const matchKey = Object.keys(item.scores || {}).find(
+              (k) => k.toLowerCase() === name.toLowerCase()
+            );
+            entry[name] = matchKey ? Number(Number(item.scores[matchKey]).toFixed(1)) : 0;
+          });
+          return entry;
+        });
+        return { regionalChartData: rows, regionalKeys: activeNames.slice(0, 5) };
+      }
       return { regionalChartData: [], regionalKeys: [] };
     }
     const candTotals: Record<string, number> = {};
@@ -504,7 +539,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       return entry;
     });
     return { regionalChartData: rows, regionalKeys: topKeys };
-  }, [regionalMatrix]);
+  }, [regionalMatrix, aiIntel, filteredCandidates]);
 
   const { donutData, donutCenterLabel, donutCenterValue } = useMemo(() => {
     if (donutMode === 'share') {
@@ -595,10 +630,46 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       return { trendData: rows, trendKeys: keys };
     }
 
+    if (aiIntel?.pollingMomentum && aiIntel.pollingMomentum.length > 0) {
+      const activeNames = filteredCandidates.map((c) => c.fullName);
+      const rows = aiIntel.pollingMomentum.map((wave) => {
+        const row: Record<string, string | number> = { date: wave.date };
+        activeNames.forEach((name) => {
+          const matchKey = Object.keys(wave.scores || {}).find(
+            (k) => k.toLowerCase() === name.toLowerCase()
+          );
+          row[name] = matchKey ? Number(Number(wave.scores[matchKey]).toFixed(1)) : 0;
+        });
+        return row;
+      });
+      return { trendData: rows, trendKeys: activeNames.slice(0, 5) };
+    }
+
     return { trendData: [], trendKeys: [] };
-  }, [polls, effectivePosId]);
+  }, [polls, effectivePosId, aiIntel, filteredCandidates]);
 
   const { radarData, radarKeys } = useMemo(() => {
+    if (aiIntel?.radarProfiles && aiIntel.radarProfiles.length > 0) {
+      const activeNames = filteredCandidates.map((c) => c.fullName);
+      const matched = activeNames
+        .map((name) =>
+          aiIntel.radarProfiles!.find((p) => p.name.toLowerCase() === name.toLowerCase())
+        )
+        .filter(Boolean) as NonNullable<GeminiIntelResult['radarProfiles']>;
+
+      if (matched.length > 0) {
+        const top = matched.slice(0, 4);
+        const rows = WEIGHT_LABELS.map((dim) => {
+          const row: Record<string, string | number> = { dimension: dim.label };
+          top.forEach((prof) => {
+            row[prof.name] = Number((prof as any)[dim.key] ?? 0);
+          });
+          return row;
+        });
+        return { radarData: rows, radarKeys: top.map((p) => p.name) };
+      }
+    }
+
     if (indexResults.length === 0) return { radarData: [], radarKeys: [] };
     const top = indexResults.slice(0, 3);
     const rows = WEIGHT_LABELS.map((dim) => {
@@ -610,7 +681,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       return row;
     });
     return { radarData: rows, radarKeys: top.map((r) => r.candidate.fullName) };
-  }, [indexResults]);
+  }, [indexResults, aiIntel, filteredCandidates]);
 
   const stackedSentimentData = useMemo(() => {
     if (rawSentiment.length > 0) return rawSentiment;
@@ -624,12 +695,16 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       }));
     if (manual.length > 0) return manual;
     if (aiIntel?.candidateSentiments && aiIntel.candidateSentiments.length > 0) {
-      return aiIntel.candidateSentiments.map((s) => ({
-        name: s.name,
-        positive: s.positive,
-        neutral: s.neutral,
-        negative: s.negative,
-      }));
+      const activeNames = new Set(filteredCandidates.map((c) => c.fullName.toLowerCase()));
+      const scoped = aiIntel.candidateSentiments.filter(
+        (s) => activeNames.size === 0 || activeNames.has(s.name.toLowerCase())
+      );
+      return (scoped.length > 0 ? scoped : aiIntel.candidateSentiments).map((s) => {
+        const p = Math.max(0, Math.round(Number(s.positive) || 0));
+        const n = Math.max(0, Math.round(Number(s.neutral) || 0));
+        const g = Math.max(0, 100 - p - n);
+        return { name: s.name, positive: p, neutral: n, negative: g };
+      });
     }
     return [];
   }, [filteredCandidates, aiIntel, rawSentiment]);
