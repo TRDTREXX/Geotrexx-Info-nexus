@@ -24,6 +24,7 @@ import {
   Area,
   ComposedChart,
   Line,
+  LabelList,
 } from 'recharts';
 import {
   CandidateProfileRecord,
@@ -107,6 +108,40 @@ const getInitials = (name: string) =>
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join('') || '?';
+
+const WrappedAxisTick = ({ x, y, payload, fill }: any) => {
+  const text = String(payload?.value || '');
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let current = '';
+  for (const w of words) {
+    if ((current + ' ' + w).trim().length > 14 && current) {
+      lines.push(current.trim());
+      current = w;
+    } else {
+      current = (current + ' ' + w).trim();
+    }
+  }
+  if (current) lines.push(current.trim());
+
+  return (
+    <g transform={`translate(${x},${y + 10})`}>
+      {lines.slice(0, 3).map((line, idx) => (
+        <text
+          key={idx}
+          x={0}
+          y={idx * 13}
+          textAnchor="middle"
+          fill={fill}
+          fontSize={10}
+          fontWeight={700}
+        >
+          {line}
+        </text>
+      ))}
+    </g>
+  );
+};
 
 interface ChartCardFrameProps {
   chartId: string;
@@ -919,15 +954,19 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                 No candidates registered for this position yet. Add candidates in Tab 2.
               </p>
             ) : (
-              <div className="h-72 w-full min-w-0">
+              <div className="h-96 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={barChartData} margin={{ top: 12, right: 16, left: -6, bottom: 8 }} barCategoryGap="24%">
+                  <BarChart data={barChartData} margin={{ top: 24, right: 16, left: -6, bottom: 34 }} barCategoryGap="22%">
                     <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: axisTickColor, fontWeight: 600 }} dy={8} />
+                    <XAxis dataKey="name" interval={0} axisLine={false} tickLine={false} tick={<WrappedAxisTick fill={axisTickColor} />} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => (barMetric === 'voteShare' ? `${v}%` : `${v}`)} />
                     <Tooltip cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }} contentStyle={tooltipStyle} />
                     {barMetric === 'compare' && <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />}
-                    {barMetric === 'voteShare' && <Bar dataKey="voteShare" name="Vote Share %" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
+                    {barMetric === 'voteShare' && (
+                      <Bar dataKey="voteShare" name="Vote Share %" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={84}>
+                        <LabelList dataKey="voteShare" position="top" formatter={(v: any) => `${v}%`} style={{ fill: axisTickColor, fontSize: 11, fontWeight: 800, fontFamily: 'monospace' }} />
+                      </Bar>
+                    )}
                     {barMetric === 'geotrexxIndex' && <Bar dataKey="geotrexxIndex" name="GEOTREXX Index" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
                     {barMetric === 'compare' && (
                       <>
@@ -1159,9 +1198,9 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           ) : (
             <div className="h-72 w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={stackedSentimentData} margin={{ top: 12, right: 12, left: -12, bottom: 6 }} barCategoryGap="26%">
+                <BarChart data={stackedSentimentData} margin={{ top: 12, right: 12, left: -12, bottom: 32 }} barCategoryGap="24%">
                   <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: axisTickColor, fontWeight: 600 }} />
+                  <XAxis dataKey="name" interval={0} axisLine={false} tickLine={false} tick={<WrappedAxisTick fill={axisTickColor} />} />
                   <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />
