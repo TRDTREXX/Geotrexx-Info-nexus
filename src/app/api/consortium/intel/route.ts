@@ -242,7 +242,7 @@ Return ONLY valid JSON with ALL fields populated for EVERY candidate:
             model,
             contents: prompt,
             config: { responseMimeType: 'application/json' },
-          });
+          }), 5500);
           const raw = (response.text || '').replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
           if (raw) return NextResponse.json(enrichAndNormalize(JSON.parse(raw), fallback));
         } catch {
