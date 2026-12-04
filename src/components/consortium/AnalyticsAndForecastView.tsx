@@ -240,8 +240,8 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
 
         {/* Candidate Portraits Strip (Shows real faces clearly on every exported PNG) */}
         {cardCandidates.length > 0 && (
-          <div className="relative z-10 flex flex-wrap items-center gap-3 mb-4 pb-3 border-b border-dashed border-gray-500/30">
-            {cardCandidates.slice(0, 5).map((cand) => (
+          <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 mb-4 pb-3.5 px-1 border-b border-dashed border-gray-500/30">
+            {cardCandidates.map((cand) => (
               <div key={cand.id} className="flex items-center gap-2">
                 <div
                   className={`w-9 h-9 rounded-full border-2 overflow-hidden shrink-0 flex items-center justify-center bg-white ${
@@ -266,7 +266,7 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
                   )}
                 </div>
                 <span
-                  className={`text-[10px] font-mono font-bold uppercase truncate max-w-[110px] ${
+                  className={`text-[10px] font-mono font-bold uppercase leading-tight break-words ${
                     darkTheme ? 'text-gray-200' : 'text-geotrexx-black'
                   }`}
                 >
