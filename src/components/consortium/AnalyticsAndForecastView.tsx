@@ -488,6 +488,13 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   useEffect(() => {
     if (typeof window === 'undefined' || !effectivePosId) return;
     try {
+      const savedIntel = localStorage.getItem(`geotrexx_synced_intel_${effectivePosId}`);
+      if (savedIntel) setAiIntel(JSON.parse(savedIntel));
+      else setAiIntel(null);
+    } catch {
+      setAiIntel(null);
+    }
+    try {
       const saved = localStorage.getItem(`geotrexx_manual_metrics_${effectivePosId}`);
       if (saved) setManualMetrics(JSON.parse(saved));
       else setManualMetrics({ regional: {}, momentum: {}, radar: {}, sentiment: {} });
@@ -556,6 +563,26 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   const regionalMatrix = useMemo(() => buildRegionalAppealMatrix(fieldReports), [fieldReports]);
 
   const barChartData = useMemo(() => {
+    const hasSyncedMomentum = Object.keys(manualMetrics.momentum || {}).length > 0;
+    if (hasSyncedMomentum && filteredCandidates.length > 0) {
+      const rawTotals = filteredCandidates.map((c) => ({
+        c,
+        val: Number(manualMetrics.momentum[c.fullName]?.current ?? 0),
+      }));
+      const sum = rawTotals.reduce((s, x) => s + x.val, 0);
+      if (sum > 0) {
+        return rawTotals.map(({ c, val }) => {
+          const pct = Number(((val / sum) * 100).toFixed(1));
+          const sen = manualMetrics.sentiment[c.fullName];
+          return {
+            name: c.fullName,
+            voteShare: pct,
+            indexScore: Number(val.toFixed(1)),
+            sentimentPositive: sen?.positive ?? c.sentimentPositive ?? 0,
+          };
+        });
+      }
+    }
     return indexResults.map((r) => {
       const forecastMatch = forecast.candidates.find((fc) => fc.candidateId === r.candidate.id);
       const primaryPct = r.verifiedPollAvg ?? forecastMatch?.projectedSharePct ?? r.indexScore ?? 0;
@@ -948,7 +975,89 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         throw new Error(data?.error || 'Consortium analysis engine temporarily unavailable.');
       }
       setAiIntel(data);
-      onNotice('success', 'CONSORTIUM FORECAST & SENTIMENT AGGREGATION COMPLETE.');
+      if (typeof window !== 'undefined' && effectivePosId) {
+        localStorage.setItem(`geotrexx_synced_intel_${effectivePosId}`, JSON.stringify(data));
+      }
+
+      // Sync API metrics into the Manual Editor state so every block reflects the live API immediately
+      const syncedRegional: Record<string, { accra: number; ashanti: number; central: number }> = {};
+      const syncedMomentum: Record<string, { w1: number; w2: number; w3: number; current: number }> = {};
+      const syncedRadar: Record<string, Record<string, number>> = {};
+      const syncedSentiment: Record<string, { positive: number; neutral: number; negative: number }> = {};
+
+      filteredCandidates.forEach((c) => {
+        const name = c.fullName;
+        // Regional
+        if (Array.isArray(data?.regionalBreakdown)) {
+          const getReg = (rName: string) => {
+            const row = data.regionalBreakdown.find((r: any) =>
+              String(r.region || '').toLowerCase().includes(rName)
+            );
+            return findScoreByName(row?.scores, name) ?? 0;
+          };
+          syncedRegional[name] = {
+            accra: Number(getReg('accra').toFixed(1)),
+            ashanti: Number(getReg('ashanti').toFixed(1)),
+            central: Number(getReg('central').toFixed(1)),
+          };
+        }
+        // Momentum
+        if (Array.isArray(data?.pollingMomentum) && data.pollingMomentum.length >= 4) {
+          syncedMomentum[name] = {
+            w1: Number((findScoreByName(data.pollingMomentum[0]?.scores, name) ?? 0).toFixed(1)),
+            w2: Number((findScoreByName(data.pollingMomentum[1]?.scores, name) ?? 0).toFixed(1)),
+            w3: Number((findScoreByName(data.pollingMomentum[2]?.scores, name) ?? 0).toFixed(1)),
+            current: Number((findScoreByName(data.pollingMomentum[3]?.scores, name) ?? 0).toFixed(1)),
+          };
+        }
+        // Radar
+        if (Array.isArray(data?.radarProfiles)) {
+          const prof = data.radarProfiles.find(
+            (p: any) =>
+              String(p.name || '').toLowerCase() === name.toLowerCase() ||
+              name.toLowerCase().includes(String(p.name || '').toLowerCase())
+          );
+          if (prof) {
+            syncedRadar[name] = {
+              delegateSupport: Number(prof.delegateSupport) || 0,
+              surveyPerformance: Number(prof.surveyPerformance) || 0,
+              recognition: Number(prof.recognition) || 0,
+              favourability: Number(prof.favourability) || 0,
+              groundAppeal: Number(prof.groundAppeal) || 0,
+              regionalReach: Number(prof.regionalReach) || 0,
+              campaignMomentum: Number(prof.campaignMomentum) || 0,
+            };
+          }
+        }
+        // Sentiment
+        if (Array.isArray(data?.candidateSentiments)) {
+          const sen = data.candidateSentiments.find(
+            (s: any) =>
+              String(s.name || '').toLowerCase() === name.toLowerCase() ||
+              name.toLowerCase().includes(String(s.name || '').toLowerCase())
+          );
+          if (sen) {
+            syncedSentiment[name] = {
+              positive: Math.round(Number(sen.positive) || 0),
+              neutral: Math.round(Number(sen.neutral) || 0),
+              negative: Math.round(Number(sen.negative) || 0),
+            };
+          }
+        }
+      });
+
+      const mergedManual = {
+        regional: syncedRegional,
+        momentum: syncedMomentum,
+        radar: syncedRadar,
+        sentiment: syncedSentiment,
+      };
+      setManualMetrics(mergedManual);
+      if (typeof window !== 'undefined' && effectivePosId) {
+        localStorage.setItem(`geotrexx_manual_metrics_${effectivePosId}`, JSON.stringify(mergedManual));
+      }
+
+      onNotice('success', 'CONSORTIUM ENGINE SYNCHRONIZED ACROSS ALL CHARTS & METRICS.');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Consortium engine busy. Try again shortly.';
       setAiError(msg);
