@@ -1430,21 +1430,21 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={barChartData} margin={{ top: 24, right: 16, left: -6, bottom: 34 }} barCategoryGap="22%">
                     <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
-                    <XAxis dataKey="name" interval={0} axisLine={false} tickLine={false} tick={<WrappedAxisTick fill={axisTickColor} />} />
+                    <XAxis dataKey="name" interval={0} axisLine={false} tickLine={false} tick={(props: any) => <WrappedAxisTick {...props} fill={axisTickColor} />} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => (barMetric === 'voteShare' ? `${v}%` : `${v}`)} />
                     <Tooltip cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }} contentStyle={tooltipStyle} />
                     {barMetric === 'compare' && <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />}
                     {barMetric === 'voteShare' && (
-                      <Bar dataKey="voteShare" name="Vote Share %" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={84}>
+                      <Bar isAnimationActive={false} dataKey="voteShare" name="Vote Share %" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={84}>
                         <LabelList dataKey="voteShare" position="top" formatter={(v: any) => `${v}%`} style={{ fill: axisTickColor, fontSize: 11, fontWeight: 800, fontFamily: 'monospace' }} />
                       </Bar>
                     )}
-                    {barMetric === 'geotrexxIndex' && <Bar dataKey="geotrexxIndex" name="GEOTREXX Index" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
+                    {barMetric === 'geotrexxIndex' && <Bar isAnimationActive={false} dataKey="geotrexxIndex" name="GEOTREXX Index" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
                     {barMetric === 'compare' && (
                       <>
-                        <Bar dataKey="geotrexxIndex" name="GEOTREXX Index" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
-                        <Bar dataKey="verifiedPoll" name="Verified Poll %" fill={palette.series[1]} radius={[6, 6, 0, 0]} />
-                        <Bar dataKey="groundAppeal" name="Ground Appeal" fill={palette.series[2]} radius={[6, 6, 0, 0]} />
+                        <Bar isAnimationActive={false} dataKey="geotrexxIndex" name="GEOTREXX Index" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
+                        <Bar isAnimationActive={false} dataKey="verifiedPoll" name="Verified Poll %" fill={palette.series[1]} radius={[6, 6, 0, 0]} />
+                        <Bar isAnimationActive={false} dataKey="groundAppeal" name="Ground Appeal" fill={palette.series[2]} radius={[6, 6, 0, 0]} />
                       </>
                     )}
                   </BarChart>
@@ -1484,8 +1484,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               <div className="relative h-72 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie
-                      data={donutData}
+                    <Pie isAnimationActive={false} data={donutData}
                       dataKey="value"
                       nameKey="name"
                       cx="50%"
@@ -1549,7 +1548,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                   <Tooltip cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }} contentStyle={tooltipStyle} />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 12, paddingTop: 10, color: axisTickColor }} />
                   {regionalKeys.map((key, idx) => (
-                    <Bar key={key} dataKey={key} name={key} fill={palette.series[idx % palette.series.length]} radius={[7, 7, 2, 2]} />
+                    <Bar isAnimationActive={false} key={key} dataKey={key} name={key} fill={palette.series[idx % palette.series.length]} radius={[7, 7, 2, 2]} />
                   ))}
                 </BarChart>
               </ResponsiveContainer>
@@ -1634,8 +1633,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                   <PolarRadiusAxis domain={[0, 100]} tick={{ fontSize: 9, fill: yTickColor }} axisLine={false} />
                   <Tooltip contentStyle={tooltipStyle} />
                   {radarKeys.map((key, idx) => (
-                    <Radar
-                      key={key}
+                    <Radar isAnimationActive={false} key={key}
                       name={key}
                       dataKey={key}
                       stroke={palette.series[idx % palette.series.length]}
@@ -1672,13 +1670,13 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={stackedSentimentData} margin={{ top: 12, right: 12, left: -12, bottom: 32 }} barCategoryGap="24%">
                   <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
-                  <XAxis dataKey="name" interval={0} axisLine={false} tickLine={false} tick={<WrappedAxisTick fill={axisTickColor} />} />
+                  <XAxis dataKey="name" interval={0} axisLine={false} tickLine={false} tick={(props: any) => <WrappedAxisTick {...props} fill={axisTickColor} />} />
                   <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />
-                  <Bar dataKey="positive" stackId="s" name="Positive %" fill={palette.sentiment.positive} />
-                  <Bar dataKey="neutral" stackId="s" name="Neutral %" fill={palette.sentiment.neutral} />
-                  <Bar dataKey="negative" stackId="s" name="Negative %" fill={palette.sentiment.negative} radius={[6, 6, 0, 0]} />
+                  <Bar isAnimationActive={false} dataKey="positive" stackId="s" name="Positive %" fill={palette.sentiment.positive} />
+                  <Bar isAnimationActive={false} dataKey="neutral" stackId="s" name="Neutral %" fill={palette.sentiment.neutral} />
+                  <Bar isAnimationActive={false} dataKey="negative" stackId="s" name="Negative %" fill={palette.sentiment.negative} radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -1847,9 +1845,9 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
                     <Tooltip contentStyle={tooltipStyle} />
                     <Legend iconType="circle" wrapperStyle={{ fontSize: 11, color: axisTickColor }} />
-                    <Bar dataKey="baseline" name="Baseline %" fill={palette.series[1]} radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="projected" name="Projected %" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
-                    <Line type="monotone" dataKey="upper" name="Upper Bound %" stroke="#C8102E" strokeWidth={2.5} dot={{ r: 4 }} />
+                    <Bar isAnimationActive={false} dataKey="baseline" name="Baseline %" fill={palette.series[1]} radius={[6, 6, 0, 0]} />
+                    <Bar isAnimationActive={false} dataKey="projected" name="Projected %" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
+                    <Line isAnimationActive={false} type="monotone" dataKey="upper" name="Upper Bound %" stroke="#C8102E" strokeWidth={2.5} dot={{ r: 4 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
