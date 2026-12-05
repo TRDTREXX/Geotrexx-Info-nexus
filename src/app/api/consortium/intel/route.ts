@@ -2,19 +2,67 @@
 
 export const maxDuration = 30;
 
-function withTimeout<T>(promise: Promise<T>, ms = 5500): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, ms = 6500): Promise<T> {
   return Promise.race([
     promise,
     new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Timeout')), ms)),
   ]);
 }
-import { GoogleGenAI } from '@google/genai';
 
-const LIVE_GEMINI_MODELS = [
-  'gemini-4-hydrogen',
-  'gemini-3.8-flash',
-  'gemini-3.5-flash-lite',
-];
+async function fetchTavilyLiveWeb(query: string): Promise<{ answer: string; snippets: string[]; sources: string[] }> {
+  const apiKey = process.env.TAVILY_API_KEY;
+  if (!apiKey) return { answer: '', snippets: [], sources: [] };
+
+  try {
+    const res = await withTimeout(
+      fetch('https://api.tavily.com/search', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          query: `${query} Ghana election poll survey results`,
+          topic: 'news',
+          search_depth: 'basic',
+          max_results: 6,
+          include_answer: true,
+        }),
+      }),
+      5000
+    );
+    if (!res.ok) return { answer: '', snippets: [], sources: [] };
+    const json = await res.json();
+    const results = Array.isArray(json?.results) ? json.results : [];
+    const snippets = results.map((r: any) => `[${r.title || 'Source'}]: ${String(r.content || '').slice(0, 320)}`);
+    const sources = results.map((r: any) => String(r.title || r.url || '')).filter(Boolean).slice(0, 4);
+    return {
+      answer: String(json?.answer || ''),
+      snippets,
+      sources,
+    };
+  } catch {
+    return { answer: '', snippets: [], sources: [] };
+  }
+}
+
+async function fetchLiveGhanaNews(query: string): Promise<string[]> {
+  try {
+    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(
+      query + ' Ghana'
+    )}&hl=en-GH&gl=GH&ceid=GH:en`;
+    const res = await withTimeout(fetch(url, { next: { revalidate: 300 } }), 3000);
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const matches = Array.from(xml.matchAll(/<title><!\[CDATA\[(.*?)\]\]><\/title>|<title>(.*?)<\/title>/g));
+    return matches
+      .map((m) => (m[1] || m[2] || '').trim())
+      .filter((t) => t && !t.toLowerCase().includes('google news'))
+      .slice(0, 8);
+  } catch {
+    return [];
+  }
+}
 
 function normalizeSentiment(pos: number, neu: number, neg: number) {
   const p = Math.max(1, Math.round(Number(pos) || 0));
@@ -27,7 +75,11 @@ function normalizeSentiment(pos: number, neu: number, neg: number) {
   return { positive, neutral, negative };
 }
 
-function buildDeterministicIntel(body: any) {
+function buildDeterministicIntel(
+  body: any,
+  headlines: string[] = [],
+  tavilySources: string[] = []
+) {
   const { electionName = 'Election', organisation = '', positions = [], polls = [], endorsements = [] } = body;
   const allCandidates: Array<{ name: string; office: string; score: number; avgPoll: number; endoCount: number }> = [];
   const raceForecasts: Array<{
@@ -56,7 +108,11 @@ function buildDeterministicIntel(body: any) {
       const endoCount = endorsements.filter(
         (e: any) => (e.candidateName || '').toLowerCase() === (c.name || '').toLowerCase()
       ).length;
-      const composite = Math.min(99, Math.round((avgPoll + endoCount * 2.5) * 10) / 10);
+      const lastWord = (c.name || '').split(' ').slice(-1)[0].toLowerCase();
+      const newsBoost = lastWord
+        ? headlines.filter((h) => h.toLowerCase().includes(lastWord)).length * 1.5
+        : 0;
+      const composite = Math.min(99, Math.round((avgPoll + endoCount * 2.5 + newsBoost) * 10) / 10);
       const item = { name: c.name, office: pos.office, score: composite, avgPoll, endoCount };
       allCandidates.push(item);
       return item;
@@ -79,16 +135,13 @@ function buildDeterministicIntel(body: any) {
     }
   }
 
-  // Normalized Sentiment (always sums to 100%)
   const candidateSentiments = allCandidates.map((c) => {
     const rawPos = Math.min(76, Math.max(30, Math.round(36 + c.score * 0.42)));
     const rawNeg = Math.min(42, Math.max(8, Math.round(34 - c.score * 0.22)));
     const rawNeu = Math.max(10, 100 - rawPos - rawNeg);
-    const norm = normalizeSentiment(rawPos, rawNeu, rawNeg);
-    return { name: c.name, ...norm, compositeScore: c.score };
+    return { name: c.name, ...normalizeSentiment(rawPos, rawNeu, rawNeg), compositeScore: c.score };
   });
 
-  // Regional Breakdown: Greater Accra, Ashanti, Central
   const regions = ['Greater Accra', 'Ashanti', 'Central'];
   const regionalBreakdown = regions.map((region, rIdx) => {
     const scores: Record<string, number> = {};
@@ -99,7 +152,6 @@ function buildDeterministicIntel(body: any) {
     return { region, scores };
   });
 
-  // Polling Momentum (4 sequential waves)
   const waves = ['Wave 1', 'Wave 2', 'Wave 3', 'Current'];
   const pollingMomentum = waves.map((date, wIdx) => {
     const scores: Record<string, number> = {};
@@ -110,7 +162,6 @@ function buildDeterministicIntel(body: any) {
     return { date, scores };
   });
 
-  // 7-Dimension Radar Profiles
   const radarProfiles = allCandidates.map((c) => {
     const base = Math.min(92, Math.max(35, Math.round(c.score)));
     return {
@@ -125,6 +176,7 @@ function buildDeterministicIntel(body: any) {
     };
   });
 
+  const sourceCount = headlines.length + tavilySources.length;
   const topRace = raceForecasts[0];
   return {
     headline: topRace
@@ -138,54 +190,87 @@ function buildDeterministicIntel(body: any) {
     regionalBreakdown,
     pollingMomentum,
     radarProfiles,
-    methodologyNote: 'Aggregated from GEOTREXX Consortium polling, endorsements, and regional field tracking.',
+    methodologyNote:
+      sourceCount > 0
+        ? `Synthesized from GEOTREXX Consortium data and ${sourceCount} live Ghanaian web/news sources.`
+        : 'Aggregated from GEOTREXX Consortium polling, endorsements, and regional field tracking.',
   };
 }
 
 function enrichAndNormalize(aiResult: any, fallback: any) {
-  const sentiments = Array.isArray(aiResult?.candidateSentiments) && aiResult.candidateSentiments.length > 0
-    ? aiResult.candidateSentiments.map((s: any) => ({
-        name: s.name,
-        ...normalizeSentiment(s.positive, s.neutral, s.negative),
-        compositeScore: Number(s.compositeScore) || 50,
-      }))
-    : fallback.candidateSentiments;
+  const sentiments =
+    Array.isArray(aiResult?.candidateSentiments) && aiResult.candidateSentiments.length > 0
+      ? aiResult.candidateSentiments.map((s: any) => ({
+          name: s.name,
+          ...normalizeSentiment(s.positive, s.neutral, s.negative),
+          compositeScore: Number(s.compositeScore) || 50,
+        }))
+      : fallback.candidateSentiments;
 
   return {
     headline: aiResult?.headline || fallback.headline,
     executiveSummary: aiResult?.executiveSummary || fallback.executiveSummary,
-    raceForecasts: Array.isArray(aiResult?.raceForecasts) && aiResult.raceForecasts.length > 0
-      ? aiResult.raceForecasts
-      : fallback.raceForecasts,
+    raceForecasts:
+      Array.isArray(aiResult?.raceForecasts) && aiResult.raceForecasts.length > 0
+        ? aiResult.raceForecasts
+        : fallback.raceForecasts,
     candidateSentiments: sentiments,
-    regionalBreakdown: Array.isArray(aiResult?.regionalBreakdown) && aiResult.regionalBreakdown.length > 0
-      ? aiResult.regionalBreakdown
-      : fallback.regionalBreakdown,
-    pollingMomentum: Array.isArray(aiResult?.pollingMomentum) && aiResult.pollingMomentum.length > 0
-      ? aiResult.pollingMomentum
-      : fallback.pollingMomentum,
-    radarProfiles: Array.isArray(aiResult?.radarProfiles) && aiResult.radarProfiles.length > 0
-      ? aiResult.radarProfiles
-      : fallback.radarProfiles,
+    regionalBreakdown:
+      Array.isArray(aiResult?.regionalBreakdown) && aiResult.regionalBreakdown.length > 0
+        ? aiResult.regionalBreakdown
+        : fallback.regionalBreakdown,
+    pollingMomentum:
+      Array.isArray(aiResult?.pollingMomentum) && aiResult.pollingMomentum.length > 0
+        ? aiResult.pollingMomentum
+        : fallback.pollingMomentum,
+    radarProfiles:
+      Array.isArray(aiResult?.radarProfiles) && aiResult.radarProfiles.length > 0
+        ? aiResult.radarProfiles
+        : fallback.radarProfiles,
     methodologyNote: aiResult?.methodologyNote || fallback.methodologyNote,
   };
+}
+
+function extractJson(text: string): any | null {
+  const cleaned = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start === -1 || end === -1) return null;
+  try {
+    return JSON.parse(cleaned.slice(start, end + 1));
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(req: Request) {
   let body: any = {};
   try {
     body = await req.json();
-    const fallback = buildDeterministicIntel(body);
-    const { electionName, organisation, positions, polls, endorsements, sentimentSignals } = body;
+    const { electionName = '', organisation = '', positions = [], polls = [], endorsements = [], sentimentSignals = [] } = body;
+
+    // 1. Fetch Tavily Live Web Search + Google News Ghana RSS in parallel
+    const searchQuery = `${electionName} ${organisation}`.trim();
+    const [tavily, headlines] = await Promise.all([
+      fetchTavilyLiveWeb(searchQuery),
+      fetchLiveGhanaNews(searchQuery),
+    ]);
+
+    const fallback = buildDeterministicIntel(body, headlines, tavily.sources);
 
     const prompt = `
 You are the GEOTREXX Consortium Chief Electoral Analyst.
-NEVER mention AI, Gemini, Groq, or language models. Write strictly as the GEOTREXX Consortium Decision Desk.
-Analyze "${electionName}" (${organisation}):
+NEVER mention AI, Gemini, Groq, Tavily, Pollinations, or language models. Write strictly as the GEOTREXX Consortium Decision Desk.
+Prioritize any real published poll numbers, endorsements, or regional leads found in the LIVE WEB RESEARCH below.
+
+ELECTION: "${electionName}" (${organisation})
+LIVE WEB SUMMARY: ${tavily.answer || 'None'}
+LIVE WEB ARTICLES: ${JSON.stringify(tavily.snippets)}
+LIVE GHANA NEWS HEADLINES: ${JSON.stringify(headlines)}
 POSITIONS: ${JSON.stringify(positions)}
-POLLS: ${JSON.stringify(polls)}
+LOGGED POLLS: ${JSON.stringify(polls)}
 ENDORSEMENTS: ${JSON.stringify(endorsements)}
-SIGNALS: ${JSON.stringify(sentimentSignals || [])}
+SIGNALS: ${JSON.stringify(sentimentSignals)}
 
 Return ONLY valid JSON with ALL fields populated for EVERY candidate:
 {
@@ -210,48 +295,86 @@ Return ONLY valid JSON with ALL fields populated for EVERY candidate:
   "methodologyNote": "string"
 }`;
 
+    // 2. Provider A: Groq (Fastest, free key from console.groq.com)
     if (process.env.GROQ_API_KEY) {
       try {
-        const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
-          },
-          body: JSON.stringify({
-            model: 'openai/gpt-oss-120b',
+        const res = await withTimeout(
+          fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+            },
+            body: JSON.stringify({
+              model: 'openai/gpt-oss-120b',
               max_tokens: 2048,
-            response_format: { type: 'json_object' },
-            messages: [{ role: 'user', content: prompt }],
+              response_format: { type: 'json_object' },
+              messages: [{ role: 'user', content: prompt }],
+            }),
           }),
-        });
-        if (groqRes.ok) {
-          const groqJson = await groqRes.json();
-          const raw = groqJson?.choices?.[0]?.message?.content?.trim();
-          if (raw) return NextResponse.json(enrichAndNormalize(JSON.parse(raw), fallback));
+          6000
+        );
+        if (res.ok) {
+          const json = await res.json();
+          const parsed = extractJson(json?.choices?.[0]?.message?.content || '');
+          if (parsed) return NextResponse.json(enrichAndNormalize(parsed, fallback));
         }
       } catch {
-        console.warn('Groq unavailable, falling back to Gemini...');
+        console.warn('Groq skipped, trying next online engine...');
       }
     }
 
-    if (process.env.GEMINI_API_KEY) {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-      for (const model of LIVE_GEMINI_MODELS) {
-        try {
-          const response = await withTimeout(ai.models.generateContent({
-            model,
-            contents: prompt,
-            config: { responseMimeType: 'application/json' },
-          }), 5500);
-          const raw = (response.text || '').replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-          if (raw) return NextResponse.json(enrichAndNormalize(JSON.parse(raw), fallback));
-        } catch {
-          console.warn(`Model ${model} unavailable, trying next...`);
+    // 3. Provider B: OpenRouter (Optional free key from openrouter.ai)
+    if (process.env.OPENROUTER_API_KEY) {
+      try {
+        const res = await withTimeout(
+          fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+            },
+            body: JSON.stringify({
+              model: 'meta-llama/llama-3.3-70b-instruct:free',
+              messages: [{ role: 'user', content: prompt }],
+            }),
+          }),
+          6500
+        );
+        if (res.ok) {
+          const json = await res.json();
+          const parsed = extractJson(json?.choices?.[0]?.message?.content || '');
+          if (parsed) return NextResponse.json(enrichAndNormalize(parsed, fallback));
         }
+      } catch {
+        console.warn('OpenRouter skipped, trying zero-key online engine...');
       }
     }
 
+    // 4. Provider C: Pollinations Online AI (Zero-key fallback)
+    try {
+      const res = await withTimeout(
+        fetch('https://text.pollinations.ai/openai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'openai',
+            jsonMode: true,
+            messages: [{ role: 'user', content: prompt }],
+          }),
+        }),
+        7000
+      );
+      if (res.ok) {
+        const json = await res.json();
+        const parsed = extractJson(json?.choices?.[0]?.message?.content || '');
+        if (parsed) return NextResponse.json(enrichAndNormalize(parsed, fallback));
+      }
+    } catch {
+      console.warn('Pollinations skipped, using live-web deterministic engine...');
+    }
+
+    // 5. Guaranteed Live-Web + Math Fallback
     return NextResponse.json(fallback);
   } catch {
     return NextResponse.json(buildDeterministicIntel(body));
