@@ -576,9 +576,11 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           const sen = manualMetrics.sentiment[c.fullName];
           return {
             name: c.fullName,
+            fullName: c.fullName,
             voteShare: pct,
-            indexScore: Number(val.toFixed(1)),
-            sentimentPositive: sen?.positive ?? c.sentimentPositive ?? 0,
+            geotrexxIndex: Number(val.toFixed(1)),
+            verifiedPoll: pct,
+            groundAppeal: sen?.positive ?? c.sentimentPositive ?? 0,
           };
         });
       }
