@@ -165,7 +165,7 @@ const WrappedAxisTick = ({ x, y, payload, fill }: any) => {
           y={idx * 13}
           textAnchor="middle"
           fill={fill}
-          fontSize={10}
+          fontSize={15}
           fontWeight={700}
         >
           {line}
@@ -208,7 +208,7 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
 
   return (
     <div className="flex flex-col">
-      <div className="flex items-center justify-between bg-geotrexx-black text-white px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider">
+      <div className="flex items-center justify-between bg-geotrexx-black text-white px-3 py-1.5 text-sm font-mono uppercase tracking-wider">
         <span className="truncate pr-2">{kicker} | LIVE DB</span>
         <div className="flex items-center gap-2 shrink-0">
           {headerRight}
@@ -278,7 +278,7 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
             )}
 
             <div className="min-w-0">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#C8102E] block truncate">
+              <span className="text-sm font-mono font-bold uppercase tracking-widest text-[#C8102E] block truncate">
                 {kicker}
               </span>
               <h4
@@ -329,7 +329,7 @@ const ChartCardFrame: React.FC<ChartCardFrameProps> = ({
                       className="w-full h-full object-cover object-top"
                     />
                   ) : (
-                    <span className="text-[10px] font-mono font-black text-geotrexx-black">
+                    <span className="text-sm font-mono font-black text-geotrexx-black">
                       {getInitials(cand.fullName)}
                     </span>
                   )}
@@ -459,8 +459,8 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
   const yTickColor = darkTheme ? '#9CA3AF' : '#374151';
   const gridStroke = darkTheme ? 'rgba(255,255,255,0.10)' : '#E5E7EB';
   const tooltipStyle = darkTheme
-    ? { backgroundColor: '#111827', border: '1px solid #374151', color: '#FFFFFF', fontSize: 11, fontFamily: 'monospace' }
-    : { backgroundColor: '#FFFFFF', border: '1px solid #0A0A0A', color: '#0A0A0A', fontSize: 11, fontFamily: 'monospace' };
+    ? { backgroundColor: '#111827', border: '1px solid #374151', color: '#FFFFFF', fontSize: 15, fontFamily: 'monospace' }
+    : { backgroundColor: '#FFFFFF', border: '1px solid #0A0A0A', color: '#0A0A0A', fontSize: 15, fontFamily: 'monospace' };
 
   const effectivePosId = selectedPosId || positions[0]?.id || '';
   const activePosition = positions.find((p) => p.id === effectivePosId) || null;
@@ -1133,10 +1133,10 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       <div className="border-2 border-geotrexx-black p-4 bg-white space-y-4">
         <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
           <div>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#C8102E] block">
+            <span className="text-sm font-mono font-bold uppercase tracking-widest text-[#C8102E] block">
               GEOTREXX Broadcast Visual Engine & Index {activeElection ? `(${activeElection.indexVersion})` : ''}
             </span>
-            <h3 className="text-lg font-black uppercase font-sans">
+            <h3 className="text-3xl font-black uppercase font-sans">
               Custom Branded Charts, Portraits & Decision Desk
             </h3>
           </div>
@@ -1227,16 +1227,16 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={clearManualMetrics}
-                className="px-2.5 py-1 border border-geotrexx-black text-[10px] font-mono font-bold uppercase hover:bg-[#C8102E] hover:text-white cursor-pointer"
+                className="px-2.5 py-1 border border-geotrexx-black text-sm font-mono font-bold uppercase hover:bg-[#C8102E] hover:text-white cursor-pointer"
               >
                 Reset Manual Overrides
               </button>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[11px] font-mono">
+              <table className="w-full text-left border-collapse text-base font-mono">
                 <thead>
-                  <tr className="border-b-2 border-geotrexx-black bg-gray-100 text-[10px] uppercase">
+                  <tr className="border-b-2 border-geotrexx-black bg-gray-100 text-sm uppercase">
                     <th className="p-2">Candidate</th>
                     <th className="p-2">Accra %</th>
                     <th className="p-2">Ashanti %</th>
@@ -1297,9 +1297,9 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[11px] font-mono">
+              <table className="w-full text-left border-collapse text-base font-mono">
                 <thead>
-                  <tr className="border-b-2 border-geotrexx-black bg-gray-100 text-[10px] uppercase">
+                  <tr className="border-b-2 border-geotrexx-black bg-gray-100 text-sm uppercase">
                     <th className="p-2">7-Dim Radar Candidate</th>
                     {WEIGHT_LABELS.map((w) => (
                       <th key={w.key} className="p-2">{w.label}</th>
@@ -1373,7 +1373,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                         <span className="text-xs font-mono font-bold uppercase text-[#C8102E]">
                           {rf.office}
                         </span>
-                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-[#C8102E] text-white uppercase">
+                        <span className="text-sm font-mono font-bold px-2 py-0.5 bg-[#C8102E] text-white uppercase">
                           {rf.riskLevel} | {rf.winProbability}%
                         </span>
                       </div>
@@ -1387,7 +1387,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               )}
 
               {aiIntel?.methodologyNote && (
-                <p className="text-[10px] font-mono uppercase opacity-70">
+                <p className="text-sm font-mono uppercase opacity-70">
                   MODEL NOTE: {aiIntel.methodologyNote}
                 </p>
               )}
@@ -1438,12 +1438,12 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                   <BarChart data={barChartData} margin={{ top: 24, right: 16, left: -6, bottom: 34 }} barCategoryGap="22%">
                     <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
                     <XAxis dataKey="name" interval={0} axisLine={false} tickLine={false} tick={(props: any) => <WrappedAxisTick {...props} fill={axisTickColor} />} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => (barMetric === 'voteShare' ? `${v}%` : `${v}`)} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 15, fill: yTickColor }} tickFormatter={(v) => (barMetric === 'voteShare' ? `${v}%` : `${v}`)} />
                     <Tooltip cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }} contentStyle={tooltipStyle} />
-                    {barMetric === 'compare' && <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />}
+                    {barMetric === 'compare' && <Legend iconType="circle" wrapperStyle={{ fontSize: 15, paddingTop: 10, color: axisTickColor }} />}
                     {barMetric === 'voteShare' && (
                       <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="voteShare" name="Vote Share %" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={84}>
-                        <LabelList dataKey="voteShare" position="top" formatter={(v: any) => `${v}%`} style={{ fill: axisTickColor, fontSize: 11, fontWeight: 800, fontFamily: 'monospace' }} />
+                        <LabelList dataKey="voteShare" position="top" formatter={(v: any) => `${v}%`} style={{ fill: axisTickColor, fontSize: 15, fontWeight: 800, fontFamily: 'monospace' }} />
                       </Bar>
                     )}
                     {barMetric === 'geotrexxIndex' && <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="geotrexxIndex" name="GEOTREXX Index" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
@@ -1509,7 +1509,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                       ))}
                     </Pie>
                     <Tooltip contentStyle={tooltipStyle} />
-                    <Legend iconType="circle" verticalAlign="bottom" wrapperStyle={{ fontSize: 12, paddingTop: 6, color: axisTickColor }} />
+                    <Legend iconType="circle" verticalAlign="bottom" wrapperStyle={{ fontSize: 18, paddingTop: 6, color: axisTickColor }} />
                   </PieChart>
                 </ResponsiveContainer>
 
@@ -1550,10 +1550,10 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={regionalChartData} margin={{ top: 12, right: 12, left: -12, bottom: 6 }} barGap={4} barCategoryGap="18%">
                   <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
-                  <XAxis dataKey="region" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: axisTickColor, fontWeight: 600 }} dy={6} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} />
+                  <XAxis dataKey="region" axisLine={false} tickLine={false} tick={{ fontSize: 15, fill: axisTickColor, fontWeight: 600 }} dy={6} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 15, fill: yTickColor }} />
                   <Tooltip cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }} contentStyle={tooltipStyle} />
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: 12, paddingTop: 10, color: axisTickColor }} />
+                  <Legend iconType="circle" wrapperStyle={{ fontSize: 18, paddingTop: 10, color: axisTickColor }} />
                   {regionalKeys.map((key, idx) => (
                     <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} key={key} dataKey={key} name={key} fill={palette.series[idx % palette.series.length]} radius={[7, 7, 2, 2]} />
                   ))}
@@ -1592,10 +1592,10 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                     ))}
                   </defs>
                   <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
-                  <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: axisTickColor }} dy={6} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
+                  <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 15, fill: axisTickColor }} dy={6} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 15, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />
+                  <Legend iconType="circle" wrapperStyle={{ fontSize: 15, paddingTop: 10, color: axisTickColor }} />
                   {trendKeys.map((key, idx) => (
                     <Area
                       key={key}
@@ -1636,7 +1636,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart data={radarData} cx="50%" cy="48%" outerRadius="72%">
                   <PolarGrid stroke={darkTheme ? 'rgba(255,255,255,0.16)' : '#D1D5DB'} />
-                  <PolarAngleAxis dataKey="dimension" tick={{ fontSize: 10, fill: axisTickColor }} />
+                  <PolarAngleAxis dataKey="dimension" tick={{ fontSize: 15, fill: axisTickColor }} />
                   <PolarRadiusAxis domain={[0, 100]} tick={{ fontSize: 9, fill: yTickColor }} axisLine={false} />
                   <Tooltip contentStyle={tooltipStyle} />
                   {radarKeys.map((key, idx) => (
@@ -1649,7 +1649,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                       fillOpacity={0.22}
                     />
                   ))}
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: 11, color: axisTickColor }} />
+                  <Legend iconType="circle" wrapperStyle={{ fontSize: 15, color: axisTickColor }} />
                 </RadarChart>
               </ResponsiveContainer>
             </div>
@@ -1678,9 +1678,9 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                 <BarChart data={stackedSentimentData} margin={{ top: 12, right: 12, left: -12, bottom: 32 }} barCategoryGap="24%">
                   <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
                   <XAxis dataKey="name" interval={0} axisLine={false} tickLine={false} tick={(props: any) => <WrappedAxisTick {...props} fill={axisTickColor} />} />
-                  <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
+                  <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 15, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />
+                  <Legend iconType="circle" wrapperStyle={{ fontSize: 15, paddingTop: 10, color: axisTickColor }} />
                   <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="positive" stackId="s" name="Positive %" fill={palette.sentiment.positive} />
                   <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="neutral" stackId="s" name="Neutral %" fill={palette.sentiment.neutral} />
                   <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="negative" stackId="s" name="Negative %" fill={palette.sentiment.negative} radius={[6, 6, 0, 0]} />
@@ -1696,7 +1696,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         <div className="border-2 border-geotrexx-black p-5 bg-white">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-geotrexx-black pb-3 mb-4 gap-2">
             <div>
-              <span className="text-[10px] font-mono font-bold uppercase text-[#C8102E]">
+              <span className="text-sm font-mono font-bold uppercase text-[#C8102E]">
                 Configurable Index Weighting | Missing Data Excluded & Transparently Re-Normalized
               </span>
               <p className="text-xs font-mono">
@@ -1745,7 +1745,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-gray-300 pb-2 mb-3">
                     <div>
                       <h4 className="text-base font-black uppercase">{res.candidate.fullName}</h4>
-                      <p className="text-[10px] font-mono uppercase">
+                      <p className="text-sm font-mono uppercase">
                         Data Completeness: <strong>{res.dataCompletenessPct}%</strong> | Confidence:{' '}
                         <strong className={res.confidenceTier === 'INSUFFICIENT' ? 'text-[#C8102E]' : 'text-geotrexx-black'}>
                           {res.confidenceTier}
@@ -1754,14 +1754,14 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                       </p>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] font-mono uppercase block text-[#C8102E] font-bold">GEOTREXX INDEX</span>
+                      <span className="text-sm font-mono uppercase block text-[#C8102E] font-bold">GEOTREXX INDEX</span>
                       <span className="text-2xl font-mono font-black">
                         {res.indexScore !== null ? `${res.indexScore.toFixed(1)} / 100` : 'INSUFFICIENT'}
                       </span>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-[10px] font-mono">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-sm font-mono">
                     {res.dimensions.map((d) => (
                       <div key={d.key} className="border border-gray-300 p-2">
                         <span className="block font-bold uppercase truncate">{d.label}</span>
@@ -1781,11 +1781,11 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
       <div className="border-2 border-geotrexx-black border-l-[10px] border-l-geotrexx-black p-5 bg-white">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-geotrexx-black pb-3 mb-4 gap-3">
           <div>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#C8102E] block">
+            <span className="text-sm font-mono font-bold uppercase tracking-widest text-[#C8102E] block">
               Election Forecasting & Scenario Modelling (Sufficiency-Gated)
             </span>
-            <h3 className="text-lg font-black uppercase font-sans">{forecast.modelName}</h3>
-            <p className="text-[11px] font-mono">
+            <h3 className="text-3xl font-black uppercase font-sans">{forecast.modelName}</h3>
+            <p className="text-base font-mono">
               Data Cut-Off: {forecast.dataCutoff} | Verified Polls: {forecast.verifiedPollCount} | Verified Field Reports: {forecast.verifiedFieldCount} | Total n = {forecast.totalRespondents.toLocaleString()}
             </p>
           </div>
@@ -1848,10 +1848,10 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                     margin={{ top: 10, right: 16, left: -10, bottom: 6 }}
                   >
                     <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={gridStroke} />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: axisTickColor }} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 15, fill: axisTickColor }} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 15, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
                     <Tooltip contentStyle={tooltipStyle} />
-                    <Legend iconType="circle" wrapperStyle={{ fontSize: 11, color: axisTickColor }} />
+                    <Legend iconType="circle" wrapperStyle={{ fontSize: 15, color: axisTickColor }} />
                     <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="baseline" name="Baseline %" fill={palette.series[1]} radius={[6, 6, 0, 0]} />
                     <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="projected" name="Projected %" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
                     <Line isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} type="monotone" dataKey="upper" name="Upper Bound %" stroke="#C8102E" strokeWidth={2.5} dot={{ r: 4 }} />
@@ -1863,7 +1863,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs font-mono">
                 <thead>
-                  <tr className="border-b-2 border-geotrexx-black text-[10px] uppercase">
+                  <tr className="border-b-2 border-geotrexx-black text-sm uppercase">
                     <th className="py-2 pr-3">Candidate</th>
                     <th className="py-2 pr-3">Baseline %</th>
                     <th className="py-2 pr-3">Projected Share</th>
@@ -1902,7 +1902,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
 
       {/* Regional Enumerator Coverage Table */}
       <div className="border-2 border-geotrexx-black p-5 bg-white">
-        <span className="text-[10px] font-mono font-bold uppercase text-[#C8102E] block">
+        <span className="text-sm font-mono font-bold uppercase text-[#C8102E] block">
           Verified Enumerator Coverage Table
         </span>
         <h4 className="text-sm font-black uppercase mb-3">Regional & Constituency Ground Matrix</h4>
@@ -1914,7 +1914,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs font-mono">
               <thead>
-                <tr className="border-b-2 border-geotrexx-black text-[10px] uppercase">
+                <tr className="border-b-2 border-geotrexx-black text-sm uppercase">
                   <th className="py-1.5 pr-2">Region</th>
                   <th className="py-1.5 pr-2">Reports / n</th>
                   <th className="py-1.5">Measured Ground Appeal</th>
