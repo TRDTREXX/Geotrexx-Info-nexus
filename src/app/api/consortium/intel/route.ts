@@ -2,7 +2,7 @@
 
 export const maxDuration = 30;
 
-function withTimeout<T>(promise: Promise<T>, ms = 6500): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, ms = 3500): Promise<T> {
   return Promise.race([
     promise,
     new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Timeout')), ms)),
@@ -51,7 +51,7 @@ async function fetchLiveGhanaNews(query: string): Promise<string[]> {
     const url = `https://news.google.com/rss/search?q=${encodeURIComponent(
       query + ' Ghana'
     )}&hl=en-GH&gl=GH&ceid=GH:en`;
-    const res = await withTimeout(fetch(url, { next: { revalidate: 300 } }), 3000);
+    const res = await withTimeout(fetch(url, { next: { revalidate: 300 } }), 2000);
     if (!res.ok) return [];
     const xml = await res.text();
     const matches = Array.from(xml.matchAll(/<title><!\[CDATA\[(.*?)\]\]><\/title>|<title>(.*?)<\/title>/g));

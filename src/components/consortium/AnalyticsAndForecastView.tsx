@@ -530,6 +530,13 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
     });
   };
 
+  const openManualEditorFromChart = () => {
+    setShowManualEditor(true);
+    setTimeout(() => {
+      document.getElementById('manual-metrics-editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
+  };
+
   const clearManualMetrics = () => {
     const empty = { regional: {}, momentum: {}, radar: {}, sentiment: {} };
     setManualMetrics(empty);
@@ -1212,7 +1219,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         />
 
         {showManualEditor && filteredCandidates.length > 0 && (
-          <div className="border-t-2 border-geotrexx-black pt-4 space-y-4">
+          <div id="manual-metrics-editor" className="border-t-2 border-geotrexx-black pt-4 space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-black uppercase text-[#C8102E]">
                 Manual Metrics Override ({activePosition?.title || 'Active Position'}) ? Overrides All Charts Live
@@ -1435,16 +1442,16 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                     <Tooltip cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }} contentStyle={tooltipStyle} />
                     {barMetric === 'compare' && <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />}
                     {barMetric === 'voteShare' && (
-                      <Bar isAnimationActive={false} dataKey="voteShare" name="Vote Share %" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={84}>
+                      <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="voteShare" name="Vote Share %" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={84}>
                         <LabelList dataKey="voteShare" position="top" formatter={(v: any) => `${v}%`} style={{ fill: axisTickColor, fontSize: 11, fontWeight: 800, fontFamily: 'monospace' }} />
                       </Bar>
                     )}
-                    {barMetric === 'geotrexxIndex' && <Bar isAnimationActive={false} dataKey="geotrexxIndex" name="GEOTREXX Index" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
+                    {barMetric === 'geotrexxIndex' && <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="geotrexxIndex" name="GEOTREXX Index" fill={palette.primary} radius={[8, 8, 2, 2]} maxBarSize={96} />}
                     {barMetric === 'compare' && (
                       <>
-                        <Bar isAnimationActive={false} dataKey="geotrexxIndex" name="GEOTREXX Index" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
-                        <Bar isAnimationActive={false} dataKey="verifiedPoll" name="Verified Poll %" fill={palette.series[1]} radius={[6, 6, 0, 0]} />
-                        <Bar isAnimationActive={false} dataKey="groundAppeal" name="Ground Appeal" fill={palette.series[2]} radius={[6, 6, 0, 0]} />
+                        <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="geotrexxIndex" name="GEOTREXX Index" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
+                        <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="verifiedPoll" name="Verified Poll %" fill={palette.series[1]} radius={[6, 6, 0, 0]} />
+                        <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="groundAppeal" name="Ground Appeal" fill={palette.series[2]} radius={[6, 6, 0, 0]} />
                       </>
                     )}
                   </BarChart>
@@ -1484,7 +1491,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               <div className="relative h-72 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie isAnimationActive={false} data={donutData}
+                    <Pie isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} data={donutData}
                       dataKey="value"
                       nameKey="name"
                       cx="50%"
@@ -1548,7 +1555,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                   <Tooltip cursor={{ fill: darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }} contentStyle={tooltipStyle} />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 12, paddingTop: 10, color: axisTickColor }} />
                   {regionalKeys.map((key, idx) => (
-                    <Bar isAnimationActive={false} key={key} dataKey={key} name={key} fill={palette.series[idx % palette.series.length]} radius={[7, 7, 2, 2]} />
+                    <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} key={key} dataKey={key} name={key} fill={palette.series[idx % palette.series.length]} radius={[7, 7, 2, 2]} />
                   ))}
                 </BarChart>
               </ResponsiveContainer>
@@ -1633,7 +1640,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                   <PolarRadiusAxis domain={[0, 100]} tick={{ fontSize: 9, fill: yTickColor }} axisLine={false} />
                   <Tooltip contentStyle={tooltipStyle} />
                   {radarKeys.map((key, idx) => (
-                    <Radar isAnimationActive={false} key={key}
+                    <Radar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} key={key}
                       name={key}
                       dataKey={key}
                       stroke={palette.series[idx % palette.series.length]}
@@ -1674,9 +1681,9 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                   <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10, color: axisTickColor }} />
-                  <Bar isAnimationActive={false} dataKey="positive" stackId="s" name="Positive %" fill={palette.sentiment.positive} />
-                  <Bar isAnimationActive={false} dataKey="neutral" stackId="s" name="Neutral %" fill={palette.sentiment.neutral} />
-                  <Bar isAnimationActive={false} dataKey="negative" stackId="s" name="Negative %" fill={palette.sentiment.negative} radius={[6, 6, 0, 0]} />
+                  <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="positive" stackId="s" name="Positive %" fill={palette.sentiment.positive} />
+                  <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="neutral" stackId="s" name="Neutral %" fill={palette.sentiment.neutral} />
+                  <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="negative" stackId="s" name="Negative %" fill={palette.sentiment.negative} radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -1845,9 +1852,9 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: yTickColor }} tickFormatter={(v) => `${v}%`} />
                     <Tooltip contentStyle={tooltipStyle} />
                     <Legend iconType="circle" wrapperStyle={{ fontSize: 11, color: axisTickColor }} />
-                    <Bar isAnimationActive={false} dataKey="baseline" name="Baseline %" fill={palette.series[1]} radius={[6, 6, 0, 0]} />
-                    <Bar isAnimationActive={false} dataKey="projected" name="Projected %" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
-                    <Line isAnimationActive={false} type="monotone" dataKey="upper" name="Upper Bound %" stroke="#C8102E" strokeWidth={2.5} dot={{ r: 4 }} />
+                    <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="baseline" name="Baseline %" fill={palette.series[1]} radius={[6, 6, 0, 0]} />
+                    <Bar isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} dataKey="projected" name="Projected %" fill={palette.series[0]} radius={[6, 6, 0, 0]} />
+                    <Line isAnimationActive={false} cursor="pointer" onClick={openManualEditorFromChart} type="monotone" dataKey="upper" name="Upper Bound %" stroke="#C8102E" strokeWidth={2.5} dot={{ r: 4 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
