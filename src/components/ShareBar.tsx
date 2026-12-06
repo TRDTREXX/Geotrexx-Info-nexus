@@ -77,10 +77,10 @@ export default function ShareBar({
             }
           }}
           alt={authorName}
-          className="w-10 h-10 rounded-full object-cover object-top border border-geotrexx-black group-hover:border-[#C8102E] shrink-0 transition-colors"
+          className="w-20 h-20 rounded-full object-cover object-top border border-geotrexx-black group-hover:border-[#C8102E] shrink-0 transition-colors"
         />
         <div className="leading-tight">
-          <div className="text-xs font-mono uppercase tracking-wider text-geotrexx-black">
+          <div className="text-base font-mono uppercase tracking-wider text-geotrexx-black">
             <span className="text-gray-500 mr-1.5">By</span>
             <span className="font-black text-geotrexx-black group-hover:text-[#C8102E] underline decoration-gray-300 group-hover:decoration-[#C8102E] underline-offset-4 transition-colors">
               {authorName}

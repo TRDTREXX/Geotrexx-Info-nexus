@@ -176,7 +176,7 @@ export default function NewscardStudioPage() {
           <div className="flex items-center gap-3.5">
             <Link
               href="/"
-              className="w-12 h-12 rounded-full border-2 border-geotrexx-black p-0.5 bg-white flex items-center justify-center shrink-0 hover:border-geotrexx-crimson transition-colors"
+              className="w-20 h-20 rounded-full border-2 border-geotrexx-black p-0.5 bg-white flex items-center justify-center shrink-0 hover:border-geotrexx-crimson transition-colors"
             >
               <div className="w-full h-full rounded-full border-2 border-geotrexx-crimson overflow-hidden bg-white">
                 <img
@@ -199,21 +199,21 @@ export default function NewscardStudioPage() {
           <div className="flex flex-wrap gap-3">
             <Link
               href="/consortium"
-              className="px-4 py-2 border-2 border-geotrexx-black bg-white text-geotrexx-black text-xs font-mono font-bold uppercase tracking-widest hover:bg-geotrexx-black hover:text-white no-underline transition-colors"
+              className="px-4 py-2 border-2 border-geotrexx-black bg-white text-geotrexx-black text-base font-mono font-bold uppercase tracking-widest hover:bg-geotrexx-black hover:text-white no-underline transition-colors"
             >
               Consortium Studio &rarr;
             </Link>
             <button
               onClick={handleDownloadPNG}
               disabled={exporting}
-              className="px-5 py-2 bg-geotrexx-black text-white text-xs font-mono font-bold uppercase tracking-widest hover:bg-geotrexx-crimson transition-colors cursor-pointer"
+              className="px-5 py-2 bg-geotrexx-black text-white text-base font-mono font-bold uppercase tracking-widest hover:bg-geotrexx-crimson transition-colors cursor-pointer"
             >
               {exporting ? "Rendering..." : "Export 1080×1350 PNG"}
             </button>
             <button
               onClick={handleDownloadPDF}
               disabled={exporting}
-              className="px-5 py-2 bg-geotrexx-crimson text-white text-xs font-mono font-bold uppercase tracking-widest hover:bg-geotrexx-black transition-colors cursor-pointer"
+              className="px-5 py-2 bg-geotrexx-crimson text-white text-base font-mono font-bold uppercase tracking-widest hover:bg-geotrexx-black transition-colors cursor-pointer"
             >
               {exporting ? "Rendering..." : "Export PDF"}
             </button>
@@ -222,13 +222,13 @@ export default function NewscardStudioPage() {
 
         {/* Auto-Fill from Live Sanity Articles */}
         <div className="mb-5 p-3.5 border border-geotrexx-black bg-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-geotrexx-black">
+          <span className="text-base font-mono font-bold uppercase tracking-wider text-geotrexx-black">
             ⚡ Auto-Fill From Published Sanity Story:
           </span>
           <select
             onChange={(e) => handleSelectArticle(e.target.value)}
             defaultValue=""
-            className="flex-1 max-w-xl border border-geotrexx-black bg-white px-3 py-1.5 text-xs font-bold"
+            className="flex-1 max-w-xl border border-geotrexx-black bg-white px-3 py-1.5 text-base font-bold"
           >
             <option value="" disabled>
               -- Select a published article from Sanity to populate card --
@@ -250,7 +250,7 @@ export default function NewscardStudioPage() {
             <input
               value={pillText}
               onChange={(e) => setPillText(e.target.value)}
-              className="w-full border border-geotrexx-black px-3 py-1.5 text-xs font-bold uppercase"
+              className="w-full border border-geotrexx-black px-3 py-1.5 text-base font-bold uppercase"
             />
           </div>
           <div>
@@ -260,7 +260,7 @@ export default function NewscardStudioPage() {
             <input
               value={tagText}
               onChange={(e) => setTagText(e.target.value)}
-              className="w-full border border-geotrexx-black px-3 py-1.5 text-xs font-bold uppercase"
+              className="w-full border border-geotrexx-black px-3 py-1.5 text-base font-bold uppercase"
             />
           </div>
           <div>
@@ -270,7 +270,7 @@ export default function NewscardStudioPage() {
             <input
               value={socialHandle}
               onChange={(e) => setSocialHandle(e.target.value)}
-              className="w-full border border-geotrexx-black px-3 py-1.5 text-xs font-mono"
+              className="w-full border border-geotrexx-black px-3 py-1.5 text-base font-mono"
             />
           </div>
         </div>
@@ -294,7 +294,7 @@ export default function NewscardStudioPage() {
             rows={3}
             value={bodyText}
             onChange={(e) => setBodyText(e.target.value)}
-            className="w-full border border-geotrexx-black px-3 py-2 text-xs font-medium leading-relaxed"
+            className="w-full border border-geotrexx-black px-3 py-2 text-base font-medium leading-relaxed"
           />
         </div>
 
@@ -306,7 +306,7 @@ export default function NewscardStudioPage() {
             <input
               value={footerLeft}
               onChange={(e) => setFooterLeft(e.target.value.toUpperCase())}
-              className="w-full border border-geotrexx-black px-3 py-1.5 text-xs font-mono font-bold uppercase"
+              className="w-full border border-geotrexx-black px-3 py-1.5 text-base font-mono font-bold uppercase"
             />
           </div>
           <div>
@@ -316,7 +316,7 @@ export default function NewscardStudioPage() {
             <input
               value={footerRight}
               onChange={(e) => setFooterRight(e.target.value.toUpperCase())}
-              className="w-full border border-geotrexx-black px-3 py-1.5 text-xs font-mono font-bold uppercase"
+              className="w-full border border-geotrexx-black px-3 py-1.5 text-base font-mono font-bold uppercase"
             />
           </div>
         </div>
@@ -326,7 +326,7 @@ export default function NewscardStudioPage() {
         ================================================================= */}
         <div className="border-t-2 border-geotrexx-black pt-4 mb-4">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <label className="flex items-center gap-2 text-xs font-mono font-black uppercase text-geotrexx-crimson cursor-pointer">
+            <label className="flex items-center gap-2 text-base font-mono font-black uppercase text-geotrexx-crimson cursor-pointer">
               <input
                 type="checkbox"
                 checked={showSecondaryLogo}
@@ -368,7 +368,7 @@ export default function NewscardStudioPage() {
                   value={secondaryLogo.startsWith("data:") ? "" : secondaryLogo}
                   onChange={(e) => setSecondaryLogo(e.target.value)}
                   placeholder="/logo2.png or https://..."
-                  className="w-full border border-geotrexx-black bg-white px-2.5 py-1 text-xs font-mono"
+                  className="w-full border border-geotrexx-black bg-white px-2.5 py-1 text-base font-mono"
                 />
               </div>
 
@@ -381,7 +381,7 @@ export default function NewscardStudioPage() {
                   onChange={(e) =>
                     setSecondaryShape(e.target.value as "circle" | "square" | "raw")
                   }
-                  className="w-full border border-geotrexx-black bg-white px-2.5 py-1 text-xs font-bold uppercase"
+                  className="w-full border border-geotrexx-black bg-white px-2.5 py-1 text-base font-bold uppercase"
                 >
                   <option value="circle">Concentric Circle Ring</option>
                   <option value="square">Rounded Square Box</option>
@@ -397,7 +397,7 @@ export default function NewscardStudioPage() {
                   value={secondaryLabel}
                   onChange={(e) => setSecondaryLabel(e.target.value.toUpperCase())}
                   placeholder="e.g. OFFICIAL / LIVE"
-                  className="w-full border border-geotrexx-black bg-white px-2.5 py-1 text-xs font-mono uppercase"
+                  className="w-full border border-geotrexx-black bg-white px-2.5 py-1 text-base font-mono uppercase"
                 />
               </div>
 
@@ -437,7 +437,7 @@ export default function NewscardStudioPage() {
         ================================================================= */}
         <div className="border-t-2 border-geotrexx-black pt-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
           <div className="flex items-center gap-3">
-            <label className="px-4 py-2 bg-geotrexx-black text-white hover:bg-geotrexx-crimson text-xs font-mono font-bold uppercase tracking-wider cursor-pointer transition-colors">
+            <label className="px-4 py-2 bg-geotrexx-black text-white hover:bg-geotrexx-crimson text-base font-mono font-bold uppercase tracking-wider cursor-pointer transition-colors">
               + Upload Main Photo
               <input
                 type="file"
@@ -455,11 +455,11 @@ export default function NewscardStudioPage() {
             value={bgPhoto.startsWith("data:") ? "" : bgPhoto}
             onChange={(e) => setBgPhoto(e.target.value)}
             placeholder="https://... or /photo.jpg"
-            className="border border-geotrexx-black px-3 py-1.5 text-xs font-mono"
+            className="border border-geotrexx-black px-3 py-1.5 text-base font-mono"
           />
 
           <div className="flex items-center gap-4">
-            <label className="flex items-center gap-2 text-xs font-mono font-bold uppercase cursor-pointer">
+            <label className="flex items-center gap-2 text-base font-mono font-bold uppercase cursor-pointer">
               <input
                 type="checkbox"
                 checked={enablePrivacyBlur}

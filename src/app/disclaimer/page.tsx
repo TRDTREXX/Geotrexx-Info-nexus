@@ -42,7 +42,7 @@ export default function DisclaimerPage() {
       </div>
 
       <div className="border-t-2 border-geotrexx-black pt-6">
-        <Link href="/" className="text-xs font-mono font-bold uppercase text-geotrexx-crimson no-underline hover:underline">
+        <Link href="/" className="text-base font-mono font-bold uppercase text-geotrexx-crimson no-underline hover:underline">
           &larr; Return to GEOTREXX Homepage
         </Link>
       </div>

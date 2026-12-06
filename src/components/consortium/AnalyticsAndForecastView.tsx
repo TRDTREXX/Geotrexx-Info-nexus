@@ -1141,7 +1141,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             </h3>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <div className="flex flex-wrap items-center gap-2 text-base font-mono">
             {positions.length > 0 && (
               <select
                 value={effectivePosId}
@@ -1221,7 +1221,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         {showManualEditor && filteredCandidates.length > 0 && (
           <div id="manual-metrics-editor" className="border-t-2 border-geotrexx-black pt-4 space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-black uppercase text-[#C8102E]">
+              <span className="text-base font-mono font-black uppercase text-[#C8102E]">
                 Manual Metrics Override ({activePosition?.title || 'Active Position'}) ? Overrides All Charts Live
               </span>
               <button
@@ -1265,7 +1265,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                               value={reg[k] ?? ''}
                               placeholder="Auto"
                               onChange={(e) => updateManualMetric('regional', c.fullName, k, e.target.value === '' ? undefined : parseFloat(e.target.value))}
-                              className="w-14 border border-geotrexx-black px-1 py-0.5 text-xs"
+                              className="w-14 border border-geotrexx-black px-1 py-0.5 text-base"
                             />
                           </td>
                         ))}
@@ -1275,7 +1275,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                               type="number"
                               value={mom[k] ?? ''}
                               onChange={(e) => updateManualMetric('momentum', c.fullName, k, parseFloat(e.target.value))}
-                              className="w-14 border border-geotrexx-black px-1 py-0.5 text-xs"
+                              className="w-14 border border-geotrexx-black px-1 py-0.5 text-base"
                             />
                           </td>
                         ))}
@@ -1285,7 +1285,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                               type="number"
                               value={sen[k] ?? ''}
                               onChange={(e) => updateManualMetric('sentiment', c.fullName, k, parseFloat(e.target.value))}
-                              className="w-14 border border-geotrexx-black px-1 py-0.5 text-xs"
+                              className="w-14 border border-geotrexx-black px-1 py-0.5 text-base"
                             />
                           </td>
                         ))}
@@ -1320,7 +1320,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                               max={100}
                               value={rad[w.key] ?? ''}
                               onChange={(e) => updateManualMetric('radar', c.fullName, w.key, parseFloat(e.target.value))}
-                              className="w-14 border border-geotrexx-black px-1 py-0.5 text-xs"
+                              className="w-14 border border-geotrexx-black px-1 py-0.5 text-base"
                             />
                           </td>
                         ))}
@@ -1349,7 +1349,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           exportingId={exportingId}
         >
           {aiError ? (
-            <div className="p-4 border border-[#C8102E] text-xs font-mono text-[#C8102E]">
+            <div className="p-4 border border-[#C8102E] text-base font-mono text-[#C8102E]">
               {aiError}
             </div>
           ) : (
@@ -1370,7 +1370,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                       }`}
                     >
                       <div className="flex justify-between items-center mb-1">
-                        <span className="text-xs font-mono font-bold uppercase text-[#C8102E]">
+                        <span className="text-base font-mono font-bold uppercase text-[#C8102E]">
                           {rf.office}
                         </span>
                         <span className="text-sm font-mono font-bold px-2 py-0.5 bg-[#C8102E] text-white uppercase">
@@ -1378,7 +1378,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                         </span>
                       </div>
                       <p className="text-sm font-black uppercase">{rf.projectedLeader}</p>
-                      <p className={`text-xs mt-1 ${darkTheme ? 'text-gray-300' : 'text-gray-700'}`}>
+                      <p className={`text-base mt-1 ${darkTheme ? 'text-gray-300' : 'text-gray-700'}`}>
                         {rf.keyDriver}
                       </p>
                     </div>
@@ -1429,7 +1429,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             }
           >
             {barChartData.length === 0 ? (
-              <p className="text-xs font-mono opacity-60 py-16 text-center">
+              <p className="text-base font-mono opacity-60 py-16 text-center">
                 No candidates registered for this position yet. Add candidates in Tab 2.
               </p>
             ) : (
@@ -1484,7 +1484,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             }
           >
             {donutData.length === 0 ? (
-              <p className="text-xs font-mono opacity-60 py-16 text-center">
+              <p className="text-base font-mono opacity-60 py-16 text-center">
                 No sentiment scores logged yet. Add candidate sentiment in Tab 2 or switch to Share.
               </p>
             ) : (
@@ -1542,7 +1542,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           exportingId={exportingId}
         >
           {regionalChartData.length === 0 ? (
-            <p className="text-xs font-mono opacity-60 py-16 text-center">
+            <p className="text-base font-mono opacity-60 py-16 text-center">
               Log field reports in Tab 4 to populate regional battleground bars with real candidates.
             </p>
           ) : (
@@ -1576,7 +1576,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           exportingId={exportingId}
         >
           {trendData.length === 0 ? (
-            <p className="text-xs font-mono opacity-60 py-16 text-center">
+            <p className="text-base font-mono opacity-60 py-16 text-center">
               Add at least 2 dated polls in Tab 3 to chart historical momentum for your real candidates.
             </p>
           ) : (
@@ -1630,7 +1630,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           exportingId={exportingId}
         >
           {radarData.length === 0 ? (
-            <p className="text-xs font-mono opacity-60 py-16 text-center">No candidate metrics available yet.</p>
+            <p className="text-base font-mono opacity-60 py-16 text-center">No candidate metrics available yet.</p>
           ) : (
             <div className="h-72 w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -1669,7 +1669,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
           exportingId={exportingId}
         >
           {stackedSentimentData.length === 0 ? (
-            <p className="text-xs font-mono opacity-60 py-16 text-center">
+            <p className="text-base font-mono opacity-60 py-16 text-center">
               No social sentiment records yet. Add sentiment % for candidates in Tab 2.
             </p>
           ) : (
@@ -1699,7 +1699,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               <span className="text-sm font-mono font-bold uppercase text-[#C8102E]">
                 Configurable Index Weighting | Missing Data Excluded & Transparently Re-Normalized
               </span>
-              <p className="text-xs font-mono">
+              <p className="text-base font-mono">
                 Active Weight Sum: <strong>{weightTotal}</strong> (Independent analytical model, not an official election result.)
               </p>
             </div>
@@ -1707,7 +1707,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
               type="button"
               disabled={savingWeights || isLocked || !user}
               onClick={handleSaveWeights}
-              className="px-4 py-1.5 bg-geotrexx-black text-white text-xs font-mono font-bold uppercase hover:bg-[#C8102E] cursor-pointer disabled:opacity-40"
+              className="px-4 py-1.5 bg-geotrexx-black text-white text-base font-mono font-bold uppercase hover:bg-[#C8102E] cursor-pointer disabled:opacity-40"
             >
               {savingWeights ? 'Saving...' : 'Save Weights to Election'}
             </button>
@@ -1728,14 +1728,14 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
                       [dim.key]: Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0)),
                     })
                   }
-                  className="w-full border border-geotrexx-black px-2 py-1 text-xs font-mono font-bold"
+                  className="w-full border border-geotrexx-black px-2 py-1 text-base font-mono font-bold"
                 />
               </div>
             ))}
           </div>
 
           {indexResults.length === 0 ? (
-            <p className="text-xs font-mono text-gray-600">
+            <p className="text-base font-mono text-gray-600">
               No candidates registered for this position yet. Add candidates in Tab 2 to compute live GEOTREXX Index scores.
             </p>
           ) : (
@@ -1790,7 +1790,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
+          <div className="flex flex-wrap items-center gap-3 text-base font-mono">
             <select
               value={undecidedMode}
               onChange={(e) => setUndecidedMode(e.target.value as 'proportional' | 'challenger_heavy' | 'leader_heavy')}
@@ -1817,10 +1817,10 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
 
         {!forecast.sufficient ? (
           <div className="border-2 border-[#C8102E] p-4 bg-white">
-            <span className="text-xs font-mono font-black uppercase text-[#C8102E] block mb-1">
+            <span className="text-base font-mono font-black uppercase text-[#C8102E] block mb-1">
               INSUFFICIENT VERIFIED EVIDENCE - FORECAST WITHHELD
             </span>
-            <p className="text-xs font-mono text-geotrexx-black">{forecast.reasonIfInsufficient}</p>
+            <p className="text-base font-mono text-geotrexx-black">{forecast.reasonIfInsufficient}</p>
           </div>
         ) : (
           <div className="space-y-6">
@@ -1861,7 +1861,7 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
             </ChartCardFrame>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs font-mono">
+              <table className="w-full text-left border-collapse text-base font-mono">
                 <thead>
                   <tr className="border-b-2 border-geotrexx-black text-sm uppercase">
                     <th className="py-2 pr-3">Candidate</th>
@@ -1907,12 +1907,12 @@ export const AnalyticsAndForecastView: React.FC<Props> = ({
         </span>
         <h4 className="text-sm font-black uppercase mb-3">Regional & Constituency Ground Matrix</h4>
         {regionalMatrix.length === 0 ? (
-          <p className="text-xs font-mono text-gray-600">
+          <p className="text-base font-mono text-gray-600">
             Log verified field reports in Tab 4 to populate the full regional coverage breakdown.
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs font-mono">
+            <table className="w-full text-left border-collapse text-base font-mono">
               <thead>
                 <tr className="border-b-2 border-geotrexx-black text-sm uppercase">
                   <th className="py-1.5 pr-2">Region</th>

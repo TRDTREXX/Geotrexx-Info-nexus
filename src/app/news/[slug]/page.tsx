@@ -322,8 +322,8 @@ export default async function ArticlePage({
           </Link>
           {article.subsectionName && (
             <>
-              <span className="text-xs font-mono text-geotrexx-black">/</span>
-              <span className="text-xs font-mono font-bold uppercase tracking-widest text-geotrexx-black">
+              <span className="text-base font-mono text-geotrexx-black">/</span>
+              <span className="text-base font-mono font-bold uppercase tracking-widest text-geotrexx-black">
                 {String(article.subsectionName).replace(/[-_]+/g, ' ')}
               </span>
             </>
