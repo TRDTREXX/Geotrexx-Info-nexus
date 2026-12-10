@@ -87,7 +87,8 @@ export default function Footer() {
           <ul className="space-y-3 text-sm text-gray-700 font-serif">
             <li><Link href="/editorial-guidelines" className="block py-1 hover:text-[#C8102E] transition-colors">Editorial Guidelines</Link></li>
             <li><Link href="/fact-checking" className="block py-1 hover:text-[#C8102E] transition-colors">Fact-Checking Policy</Link></li>
-            <li><Link href="/privacy" className="block py-1 hover:text-[#C8102E] transition-colors">Privacy Policy</Link></li>
+            <li><Link href="/about" className="block py-1 hover:text-[#C8102E] transition-colors">About Us</Link>
+              <Link href="/privacy" className="block py-1 hover:text-[#C8102E] transition-colors">Privacy Policy</Link></li>
             <li><Link href="/terms" className="block py-1 hover:text-[#C8102E] transition-colors">Terms of Service</Link></li>
           </ul>
         </div>
