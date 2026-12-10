@@ -33,6 +33,10 @@ const jetbrainsMono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://geotrexx.com'),
+  alternates: {
+    canonical: './',
+  },
   title: 'GEOTREXX | Fearless and Factual',
   description: 'Fearless and Factual. Straight reporting across Ghana, politics, world affairs, business, tech, and sports.',
 }
