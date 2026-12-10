@@ -1450,6 +1450,79 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                           : 'border-l-geotrexx-crimson'
                       }`}
                     >
+                      {/* Standalone Contest Masthead & Heading */}
+                      <div className={`border-b-2 pb-4 mb-4 ${isDark ? 'border-neutral-700' : 'border-geotrexx-black'}`}>
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`w-12 h-12 rounded-full border-2 p-0.5 bg-white flex items-center justify-center shrink-0 ${
+                                isDark ? 'border-white' : 'border-geotrexx-black'
+                              }`}
+                            >
+                              <div className="w-full h-full rounded-full border-2 border-geotrexx-crimson overflow-hidden bg-white flex items-center justify-center">
+                                <GeotrexxSealGraphic size="md" />
+                              </div>
+                            </div>
+
+                            {orgLogoUrl && (
+                              <div className="w-11 h-11 border border-neutral-400 bg-white p-1 flex items-center justify-center shrink-0">
+                                <img
+                                  src={orgLogoUrl}
+                                  alt="Party Logo"
+                                  crossOrigin="anonymous"
+                                  className="w-full h-full object-contain"
+                                />
+                              </div>
+                            )}
+
+                            <div>
+                              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-geotrexx-crimson block">
+                                Electoral Intelligence &amp; Decision Desk | {dateStamp}
+                              </span>
+                              <h2
+                                className={`text-xl md:text-2xl font-black tracking-tighter uppercase leading-none font-sans ${
+                                  isDark ? 'text-white' : 'text-geotrexx-black'
+                                }`}
+                              >
+                                GEOTREXX CONSORTIUM
+                              </h2>
+                            </div>
+                          </div>
+
+                          <div className="text-left sm:text-right">
+                            <span className="inline-block bg-geotrexx-crimson text-white text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-0.5 mb-0.5">
+                              {reportId}-{String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <p
+                              className={`text-[10px] font-mono uppercase tracking-widest font-bold ${
+                                isDark ? 'text-neutral-300' : 'text-geotrexx-black'
+                              }`}
+                            >
+                              {confidence}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div>
+                          <h3
+                            className={`text-lg md:text-xl font-black uppercase leading-tight font-sans ${
+                              isDark ? 'text-white' : 'text-geotrexx-black'
+                            }`}
+                          >
+                            {electionTitle || 'ELECTION PROJECTION'}
+                          </h3>
+                          {venue && (
+                            <p
+                              className={`text-[11px] font-mono font-bold uppercase tracking-widest ${
+                                isDark ? 'text-neutral-300' : 'text-geotrexx-black'
+                              }`}
+                            >
+                              {venue}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
                       <div
                         className={`flex flex-col sm:flex-row sm:items-center justify-between border-b pb-3 mb-5 gap-2 ${
                           isDark ? 'border-neutral-700' : 'border-geotrexx-black'
