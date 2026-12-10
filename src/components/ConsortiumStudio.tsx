@@ -1603,3 +1603,4 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
     </div>
   );
 };
+
