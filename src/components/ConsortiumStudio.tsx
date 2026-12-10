@@ -1460,7 +1460,7 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
                               }`}
                             >
                               <div className="w-full h-full rounded-full border-2 border-geotrexx-crimson overflow-hidden bg-white flex items-center justify-center">
-                                <GeotrexxSealGraphic size="md" />
+                                <GeotrexxSealGraphic size="sm" />
                               </div>
                             </div>
 
@@ -1676,4 +1676,5 @@ export const ConsortiumStudio: React.FC<ConsortiumStudioProps> = ({ onBackToHome
     </div>
   );
 };
+
 
