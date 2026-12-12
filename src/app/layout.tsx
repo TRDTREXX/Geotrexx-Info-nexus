@@ -342,20 +342,6 @@ export default async function RootLayout({
               <div>
                 <h4 className="text-base font-mono font-bold uppercase tracking-widest text-geotrexx-crimson mb-4">News Desks</h4>
                 <ul className="space-y-2.5 text-base font-bold uppercase tracking-wider list-none p-0 m-0">
-                  <li><Link href="/category/ghana" className="text-gray-300 hover:text-white no-underline">Ghana & National Affairs</Link></li>
-                  <li><Link href="/category/politics" className="text-gray-300 hover:text-white no-underline">Politics & Elections</Link></li>
-                  <li><Link href="/category/world" className="text-gray-300 hover:text-white no-underline">World, Africa & Diaspora</Link></li>
-                  <li><Link href="/category/business" className="text-gray-300 hover:text-white no-underline">Business, Economy & Tech</Link></li>
-                  <li><Link href="/category/sports" className="text-gray-300 hover:text-white no-underline">TREXXfield Sports</Link></li>
-                  <li><Link href="/search" className="text-gray-300 hover:text-white no-underline">Search Archive</Link></li>
-                </ul>
-              </div>
-
-              <div>
-                <h4 className="text-base font-mono font-bold uppercase tracking-widest text-geotrexx-crimson mb-4">Organization</h4>
-                <ul className="space-y-2.5 text-base font-bold uppercase tracking-wider list-none p-0 m-0">
-                  <li><Link href="/founders" className="text-gray-300 hover:text-white no-underline">Meet the Founders</Link></li>
-                  <li><Link href="/subscribe" className="text-gray-300 hover:text-white no-underline">Advertise With Us</Link></li>
                   <li><Link href="/about" className="text-gray-300 hover:text-white no-underline">About Us</Link>
               <Link href="/contact" className="text-gray-300 hover:text-white no-underline">Contact Us</Link></li>
                 </ul>
