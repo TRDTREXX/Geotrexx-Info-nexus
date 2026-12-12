@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import SearchInputWithSuggestions from './SearchInputWithSuggestions';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 
@@ -92,7 +93,7 @@ export default function NavBar({ dynamicSubsections = {} }: NavBarProps) {
           <button
             type="button"
             onClick={() => setSearchOpen((prev) => !prev)}
-            aria-label="Search GEOTREXX Database"
+            aria-label="Search GEOTREXX"
             className="flex items-center gap-1.5 px-2.5 py-1.5 border border-geotrexx-black bg-white text-geotrexx-black hover:bg-geotrexx-crimson hover:text-white hover:border-geotrexx-crimson text-[11px] font-mono font-bold uppercase tracking-wider cursor-pointer transition-colors"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
@@ -104,25 +105,7 @@ export default function NavBar({ dynamicSubsections = {} }: NavBarProps) {
       </div>
 
       {searchOpen && (
-        <form
-          onSubmit={handleSearchSubmit}
-          className="w-full py-2.5 border-t border-geotrexx-black flex items-center gap-2 bg-white"
-        >
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search articles, topics, authors, or keywords..."
-            autoFocus
-            className="flex-1 px-3 py-1.5 text-xs md:text-sm font-mono border border-geotrexx-black bg-white text-geotrexx-black focus:outline-none focus:border-geotrexx-crimson"
-          />
-          <button
-            type="submit"
-            className="px-4 py-1.5 bg-geotrexx-crimson text-white text-xs font-mono font-bold uppercase tracking-widest border border-geotrexx-crimson hover:bg-geotrexx-black cursor-pointer transition-colors"
-          >
-            Search
-          </button>
-        </form>
+        <SearchInputWithSuggestions compact autoFocus onSelect={() => setSearchOpen(false)} />
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import SearchInputWithSuggestions from '@/components/SearchInputWithSuggestions';
 import Image from 'next/image';
 import Link from 'next/link';
 import { client } from '@/sanity/lib/client';
@@ -130,34 +131,20 @@ export default async function SearchDatabasePage({
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 bg-white text-geotrexx-black min-h-screen">
       <div className="w-full border-t-[4px] border-geotrexx-black pt-4 pb-6 mb-8 border-b-2">
         <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-geotrexx-crimson block mb-1">
-          GEOTREXX Intelligence Archive
+          GEOTREXX Newsroom
         </span>
         <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-geotrexx-black mb-6">
-          Search News Database
+          Search GEOTREXX
         </h1>
 
-        <form action="/search" method="GET" className="flex flex-col sm:flex-row gap-3">
-          <input
-            type="text"
-            name="q"
-            defaultValue={rawQuery}
-            placeholder="Search by headline, keyword, politician, institution, or author..."
-            className="flex-1 px-4 py-3 text-sm md:text-base font-mono border-2 border-geotrexx-black bg-white text-geotrexx-black focus:outline-none focus:border-geotrexx-crimson"
-          />
-          <button
-            type="submit"
-            className="px-8 py-3 bg-geotrexx-crimson text-white text-xs md:text-sm font-mono font-black uppercase tracking-widest border-2 border-geotrexx-black hover:bg-geotrexx-black transition-colors cursor-pointer"
-          >
-            Search Database
-          </button>
-        </form>
+        <SearchInputWithSuggestions initialQuery={rawQuery} />
 
         <div className="flex flex-wrap items-center gap-2 mt-4">
           <span className="text-[11px] font-mono font-bold uppercase text-gray-600 mr-1">
             Filter Desk:
           </span>
           {[
-            { label: 'All Archive', value: '' },
+            { label: 'All Stories', value: '' },
             { label: 'Ghana', value: 'ghana' },
             { label: 'Politics', value: 'politics' },
             { label: 'World', value: 'world' },
@@ -189,14 +176,14 @@ export default async function SearchDatabasePage({
         <h2 className="text-xs md:text-sm font-black uppercase tracking-widest text-geotrexx-black">
           {rawQuery
             ? `Showing ${filteredResults.length} Result${filteredResults.length === 1 ? '' : 's'} for "${rawQuery}"`
-            : `Complete Chronological Database (${filteredResults.length} Reports)`}
+            : `Latest Stories (${filteredResults.length})`}
         </h2>
       </div>
 
       {filteredResults.length === 0 ? (
         <div className="border-2 border-geotrexx-black p-12 text-center">
           <p className="text-base font-mono font-bold uppercase tracking-widest text-geotrexx-black mb-2">
-            No matching articles found in the database
+            No matching stories found
           </p>
           <p className="text-sm font-serif text-gray-700 mb-4">
             Try searching a broader keyword or clearing the desk filter.
