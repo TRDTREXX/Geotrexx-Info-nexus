@@ -88,6 +88,7 @@ export default function Footer() {
             <li><Link href="/editorial-guidelines" className="block py-1 hover:text-[#C8102E] transition-colors">Editorial Guidelines</Link></li>
             <li><Link href="/fact-checking" className="block py-1 hover:text-[#C8102E] transition-colors">Fact-Checking Policy</Link></li>
             <li><Link href="/about" className="block py-1 hover:text-[#C8102E] transition-colors">About Us</Link></li>
+            <li><Link href="/contact" className="block py-1 hover:text-[#C8102E] transition-colors">Contact Us</Link></li>
             <li><Link href="/privacy" className="block py-1 hover:text-[#C8102E] transition-colors">Privacy Policy</Link></li>
             <li><Link href="/terms" className="block py-1 hover:text-[#C8102E] transition-colors">Terms of Service</Link></li>
           </ul>
@@ -98,7 +99,7 @@ export default function Footer() {
       {/* Copyright Bar */}
       <div className="border-t border-gray-200 pt-6 text-center">
         <p className="text-gray-500 font-mono text-[10px] uppercase tracking-widest">
-          © 2026 Geotrexx Media Group. All rights reserved.
+          &copy; 2026 Geotrexx Media Group. All rights reserved.
         </p>
       </div>
     </footer>

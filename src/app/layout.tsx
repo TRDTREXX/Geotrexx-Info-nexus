@@ -341,9 +341,10 @@ export default async function RootLayout({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12 border-b border-geotrexx-charcoal pb-12">
               <div>
                 <h4 className="text-base font-mono font-bold uppercase tracking-widest text-geotrexx-crimson mb-4">News Desks</h4>
-                <ul className="space-y-2.5 text-base font-bold uppercase tracking-wider list-none p-0 m-0">
-                  <li><Link href="/about" className="text-gray-300 hover:text-white no-underline">About Us</Link></li>
-            <li><Link href="/contact" className="text-gray-300 hover:text-white no-underline">Contact Us</Link></li>
+                <ul className="flex flex-col space-y-2.5 text-base font-bold uppercase tracking-wider list-none p-0 m-0">
+                  <li><Link href="/about" className="block text-gray-300 hover:text-white no-underline">About Us</Link></li>
+                  <li><Link href="/founders" className="block text-gray-300 hover:text-white no-underline">Founders</Link></li>
+                  <li><Link href="/contact" className="block text-gray-300 hover:text-white no-underline">Contact Us</Link></li>
                 </ul>
               </div>
 

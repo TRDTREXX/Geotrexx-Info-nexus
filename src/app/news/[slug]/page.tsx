@@ -51,6 +51,8 @@ const query = `*[_type in ["article", "post"] && slug.current == $slug][0]{
   "authorName": author->name,
   "authorSlug": author->slug.current,
   "authorImage": author->image,
+  "authorBio": author->bio,
+  "authorRole": coalesce(author->role, author->title),
   mainImage,
   body[]{
     ...,
@@ -59,6 +61,31 @@ const query = `*[_type in ["article", "post"] && slug.current == $slug][0]{
       asset->
     }
   }
+}`;
+
+
+const relatedQuery = `*[_type in ["article", "post"] && defined(slug.current) && slug.current != $slug && !(_id in path("drafts.**")) && lower(coalesce(category->title, category, section, "News")) == lower($category)] | order(coalesce(publishedAt, publishDate, date, _createdAt) desc) [0...3] {
+  _id,
+  title,
+  "slug": slug.current,
+  "categoryName": coalesce(category->title, category, section, "News"),
+  publishedAt,
+  publishDate,
+  date,
+  _createdAt,
+  mainImage
+}`;
+
+const fallbackRelatedQuery = `*[_type in ["article", "post"] && defined(slug.current) && slug.current != $slug && !(_id in path("drafts.**"))] | order(coalesce(publishedAt, publishDate, date, _createdAt) desc) [0...3] {
+  _id,
+  title,
+  "slug": slug.current,
+  "categoryName": coalesce(category->title, category, section, "News"),
+  publishedAt,
+  publishDate,
+  date,
+  _createdAt,
+  mainImage
 }`;
 
 export async function generateMetadata({
@@ -253,6 +280,51 @@ export default async function ArticlePage({
   }
 
   const cleanSummary = toPlainText(article.summary);
+  const authorDisplayName = article.authorName || 'Orpheus Grant-Essilfie';
+  const resolvedAuthorSlug =
+    article.authorSlug ||
+    authorDisplayName
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+  const authorBioText =
+    toPlainText(article.authorBio).trim() ||
+    (authorDisplayName.toLowerCase().includes('orpheus')
+      ? 'Founder and Editor-in-Chief of GEOTREXX, covering Ghanaian public policy, governance, institutional analysis, and international affairs.'
+      : 'Contributor at GEOTREXX Info Nexus, delivering verified reporting and analysis across Ghana and beyond.');
+  const authorRoleText =
+    article.authorRole ||
+    (authorDisplayName.toLowerCase().includes('orpheus')
+      ? 'Founder & Editor-in-Chief'
+      : 'GEOTREXX Editorial Desk');
+
+  let relatedArticles: any[] = [];
+  try {
+    const sameCategory = await client.fetch(
+      relatedQuery,
+      { slug: resolvedParams.slug, category: article.categoryName || 'News' },
+      { cache: 'no-store' }
+    );
+    relatedArticles = Array.isArray(sameCategory) ? sameCategory : [];
+    if (relatedArticles.length < 3) {
+      const fallback = await client.fetch(
+        fallbackRelatedQuery,
+        { slug: resolvedParams.slug },
+        { cache: 'no-store' }
+      );
+      const seen = new Set(relatedArticles.map((r: any) => r._id));
+      for (const item of Array.isArray(fallback) ? fallback : []) {
+        if (!seen.has(item._id) && relatedArticles.length < 3) {
+          relatedArticles.push(item);
+          seen.add(item._id);
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Related stories fetch error:', err);
+  }
+
   const authorAvatarUrl = article.authorImage
     ? urlFor(article.authorImage).width(160).height(160).fit('crop').auto('format').url()
     : undefined;
@@ -290,7 +362,7 @@ export default async function ArticlePage({
       worksFor: {
         '@type': 'NewsMediaOrganization',
         name: 'GEOTREXX',
-        publishingPrinciples: 'https://www.geotrexx.com/standards',
+        publishingPrinciples: 'https://www.geotrexx.com/editorial-guidelines',
       },
     },
     publisher: {
@@ -378,6 +450,108 @@ export default async function ArticlePage({
             <PortableText value={article.body} components={ptComponents} />
           )}
         </div>
+
+        {/* Author Bio Box */}
+        <section
+          aria-label="About the Author"
+          className="mt-12 pt-6 border-t-[3px] border-geotrexx-black bg-neutral-50 border border-geotrexx-black p-5 sm:p-6"
+        >
+          <div className="flex flex-col sm:flex-row items-start gap-4">
+            {authorAvatarUrl ? (
+              <img
+                src={authorAvatarUrl}
+                alt={authorDisplayName}
+                className="w-16 h-16 object-cover border border-geotrexx-black shrink-0"
+              />
+            ) : (
+              <div className="w-16 h-16 bg-geotrexx-black text-white flex items-center justify-center font-mono font-black text-xl border border-geotrexx-black shrink-0">
+                {authorDisplayName.charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div className="flex-1">
+              <span className="block text-[10px] font-mono font-bold uppercase tracking-widest text-[#C8102E] mb-0.5">
+                {authorRoleText}
+              </span>
+              <Link
+                href={`/author/${resolvedAuthorSlug}`}
+                className="text-lg font-black text-geotrexx-black hover:text-[#C8102E] no-underline transition-colors"
+              >
+                {authorDisplayName}
+              </Link>
+              <p className="mt-2 text-sm font-serif text-gray-700 leading-relaxed">
+                {authorBioText}
+              </p>
+              <Link
+                href={`/author/${resolvedAuthorSlug}`}
+                className="inline-block mt-3 text-[11px] font-mono font-bold uppercase tracking-wider text-[#C8102E] hover:text-geotrexx-black no-underline"
+              >
+                More from {authorDisplayName} &rarr;
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Related Stories */}
+        {relatedArticles.length > 0 && (
+          <section aria-label="Related Stories" className="mt-14 pt-6 border-t-[4px] border-geotrexx-black">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-sm md:text-base font-black uppercase tracking-widest text-geotrexx-black">
+                Related Stories
+              </h2>
+              <Link
+                href={`/category/${String(article.categoryName || 'ghana').toLowerCase()}`}
+                className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#C8102E] hover:text-geotrexx-black no-underline"
+              >
+                More in {article.categoryName || 'News'} &rarr;
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              {relatedArticles.map((rel: any) => {
+                const relImg = rel.mainImage
+                  ? urlFor(rel.mainImage).width(640).height(420).fit('crop').auto('format').url()
+                  : null;
+                const relRawDate = rel.publishedAt || rel.publishDate || rel.date || rel._createdAt;
+                const relDate = relRawDate
+                  ? new Date(relRawDate).toLocaleDateString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                      timeZone: 'Africa/Accra',
+                    })
+                  : '';
+                return (
+                  <Link
+                    key={rel._id}
+                    href={`/news/${rel.slug}`}
+                    className="group flex flex-col border-b border-geotrexx-black pb-4 no-underline"
+                  >
+                    {relImg && (
+                      <div className="w-full aspect-[3/2] mb-3 border border-geotrexx-black overflow-hidden bg-gray-50">
+                        <img
+                          src={relImg}
+                          alt={rel.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#C8102E] mb-1">
+                      {String(rel.categoryName || 'NEWS').toUpperCase()}
+                    </span>
+                    <h3 className="text-base font-bold leading-snug text-geotrexx-black group-hover:text-[#C8102E] transition-colors mb-2">
+                      {rel.title}
+                    </h3>
+                    {relDate && (
+                      <span className="mt-auto text-[10px] font-mono text-gray-600">
+                        {relDate}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </article>
     </main>
   );

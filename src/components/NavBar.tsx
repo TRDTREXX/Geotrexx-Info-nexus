@@ -181,7 +181,7 @@ export default function NavBar({ dynamicSubsections = {} }: NavBarProps) {
               About Us
             </Link>
             <Link
-              href="/about#contact"
+              href="/contact"
               onClick={() => setMobileMenuOpen(false)}
               className="py-1 text-geotrexx-black hover:text-geotrexx-crimson no-underline"
             >
