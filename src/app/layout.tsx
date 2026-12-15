@@ -342,8 +342,8 @@ export default async function RootLayout({
               <div>
                 <h4 className="text-base font-mono font-bold uppercase tracking-widest text-geotrexx-crimson mb-4">News Desks</h4>
                 <ul className="space-y-2.5 text-base font-bold uppercase tracking-wider list-none p-0 m-0">
-                  <li><Link href="/about" className="text-gray-300 hover:text-white no-underline">About Us</Link>
-              <Link href="/contact" className="text-gray-300 hover:text-white no-underline">Contact Us</Link></li>
+                  <li><Link href="/about" className="text-gray-300 hover:text-white no-underline">About Us</Link></li>
+            <li><Link href="/contact" className="text-gray-300 hover:text-white no-underline">Contact Us</Link></li>
                 </ul>
               </div>
 
