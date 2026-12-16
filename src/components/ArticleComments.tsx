@@ -16,7 +16,7 @@ export function ArticleComments({ slug }: { slug: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'info' | 'error'; text: string } | null>(null);
 
-  const storageKey = `geotrexx_comments_${slug}`;
+  const storageKey = 'geotrexx_comments_' + slug;
 
   useEffect(() => {
     let active = true;
@@ -29,7 +29,7 @@ export function ArticleComments({ slug }: { slug: string }) {
       } catch {}
 
       try {
-        const res = await fetch(`/api/comments?slug=${encodeURIComponent(slug)}`);
+        const res = await fetch('/api/comments?slug=' + encodeURIComponent(slug));
         const data = await res.json();
         const serverList: CommentItem[] = Array.isArray(data?.comments) ? data.comments : [];
 
@@ -87,7 +87,7 @@ export function ArticleComments({ slug }: { slug: string }) {
             localStorage.setItem(storageKey, JSON.stringify(updated));
           } catch {}
         }
-        setFeedback({ type: 'success', text: 'Thank you — your comment has been posted.' });
+        setFeedback({ type: 'success', text: 'Comment published.' });
       }
 
       setName('');
@@ -99,68 +99,83 @@ export function ArticleComments({ slug }: { slug: string }) {
     }
   };
 
+  const feedbackColor =
+    feedback?.type === 'error'
+      ? 'text-[#C8102E]'
+      : feedback?.type === 'info'
+      ? 'text-[#0D0D0D]'
+      : 'text-emerald-700';
+
   return (
-    <section aria-label="Comments" className="mt-10">
-      {/* Ghana Tricolor Accent Divider */}
-      <div className="w-full h-[3px] flex mb-4">
-        <span className="flex-1 bg-[#C8102E]" />
-        <span className="flex-1 bg-[#FCD116]" />
-        <span className="flex-1 bg-[#006B3F]" />
+    <section aria-label="Reader Discussion" className="mt-10">
+      {/* GEOTREXX Crimson & Dark Slate Editorial Bar */}
+      <div className="w-full h-1 flex mb-4">
+        <span className="w-24 bg-[#C8102E]" />
+        <span className="flex-1 bg-[#0D0D0D]" />
       </div>
 
-      <h2 className="text-lg font-sans font-extrabold uppercase tracking-tight text-black mb-4">
-        COMMENTS ({comments.length})
-      </h2>
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <h2 className="text-base sm:text-lg font-sans font-black uppercase tracking-wider text-[#0D0D0D] m-0">
+          Reader Discussion
+        </h2>
+        <span className="bg-[#0D0D0D] text-white text-[11px] font-mono font-bold uppercase tracking-widest px-2.5 py-1">
+          {comments.length} {comments.length === 1 ? 'Comment' : 'Comments'}
+        </span>
+      </div>
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-lg border border-gray-200 bg-[#fafafa] p-4 sm:p-5"
+        className="border-2 border-[#0D0D0D] bg-white p-4 sm:p-6"
       >
-        <div className="space-y-3">
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-            maxLength={80}
-            required
-            className="w-full rounded-md border border-gray-300 bg-white px-3.5 py-2.5 text-sm font-sans text-black placeholder:text-gray-400 focus:border-[#C8102E] focus:outline-none"
-          />
+        <div className="space-y-3.5">
+          <div>
+            <label htmlFor="comment-name" className="block text-[10px] font-mono font-bold uppercase tracking-widest text-gray-600 mb-1.5">
+              Display Name
+            </label>
+            <input
+              id="comment-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Enter your name"
+              maxLength={80}
+              required
+              className="w-full border border-gray-300 bg-neutral-50 focus:bg-white focus:border-[#0D0D0D] px-3.5 py-2.5 text-sm font-sans text-[#0D0D0D] placeholder:text-gray-400 focus:outline-none transition-colors"
+            />
+          </div>
 
-          <textarea
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder="Write your comment"
-            rows={4}
-            maxLength={1500}
-            required
-            className="w-full rounded-md border border-gray-300 bg-white px-3.5 py-2.5 text-sm font-sans text-black placeholder:text-gray-400 focus:border-[#C8102E] focus:outline-none resize-y"
-          />
+          <div>
+            <label htmlFor="comment-body" className="block text-[10px] font-mono font-bold uppercase tracking-widest text-gray-600 mb-1.5">
+              Your Perspective
+            </label>
+            <textarea
+              id="comment-body"
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Join the conversation on this report..."
+              rows={4}
+              maxLength={1500}
+              required
+              className="w-full border border-gray-300 bg-neutral-50 focus:bg-white focus:border-[#0D0D0D] px-3.5 py-2.5 text-sm font-sans text-[#0D0D0D] placeholder:text-gray-400 focus:outline-none resize-y transition-colors"
+            />
+          </div>
         </div>
 
-        <div className="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <p className="text-xs font-sans text-gray-500 m-0">
-            Be respectful. Comments with links or abusive words are held for review.
+        <div className="mt-4 pt-3 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <p className="text-xs font-mono text-gray-500 m-0">
+            Keep discussions constructive. Links or abusive language are held for moderation.
           </p>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-md bg-[#C8102E] hover:bg-[#a30d25] disabled:opacity-60 text-white text-sm font-sans font-bold px-5 py-2.5 cursor-pointer transition-colors shrink-0 border-0"
+            className="bg-[#C8102E] hover:bg-[#0D0D0D] disabled:opacity-60 text-white text-xs font-mono font-bold uppercase tracking-widest px-6 py-3 cursor-pointer transition-colors shrink-0 border-0"
           >
-            {submitting ? 'Posting...' : 'Post comment'}
+            {submitting ? 'Posting...' : 'Post Comment'}
           </button>
         </div>
 
         {feedback && (
-          <p
-            className={`mt-3 text-xs font-sans font-medium ${
-              feedback.type === 'error'
-                ? 'text-red-700'
-                : feedback.type === 'info'
-                ? 'text-amber-700'
-                : 'text-green-700'
-            }`}
-          >
+          <p className={'mt-3 text-xs font-mono font-bold ' + feedbackColor}>
             {feedback.text}
           </p>
         )}
@@ -171,13 +186,18 @@ export function ArticleComments({ slug }: { slug: string }) {
           {comments.map((item) => (
             <div
               key={item._id}
-              className="rounded-lg border border-gray-200 bg-white p-4"
+              className="border-y border-r border-gray-200 border-l-4 border-l-[#C8102E] bg-white p-4"
             >
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <span className="text-sm font-sans font-bold text-black">
-                  {item.name}
-                </span>
-                <time className="text-xs font-sans text-gray-400">
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-7 h-7 bg-[#0D0D0D] text-white flex items-center justify-center text-xs font-mono font-bold uppercase shrink-0">
+                    {item.name.charAt(0)}
+                  </span>
+                  <span className="text-sm font-sans font-bold text-[#0D0D0D]">
+                    {item.name}
+                  </span>
+                </div>
+                <time className="text-[11px] font-mono text-gray-500">
                   {new Date(item._createdAt).toLocaleDateString('en-GB', {
                     day: 'numeric',
                     month: 'short',
@@ -185,7 +205,7 @@ export function ArticleComments({ slug }: { slug: string }) {
                   })}
                 </time>
               </div>
-              <p className="text-sm font-serif text-gray-800 leading-relaxed whitespace-pre-line m-0">
+              <p className="text-sm font-serif text-gray-800 leading-relaxed whitespace-pre-line m-0 pl-9">
                 {item.comment}
               </p>
             </div>
