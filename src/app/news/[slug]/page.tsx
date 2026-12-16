@@ -4,6 +4,9 @@ import { PortableText } from '@portabletext/react';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import ShareBar from '../../../components/ShareBar';
+import { ArticleAudioPlayer } from '@/components/ArticleAudioPlayer';
+import { ArticlePromoCards } from '@/components/ArticlePromoCards';
+import { ArticleComments } from '@/components/ArticleComments';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -280,6 +283,8 @@ export default async function ArticlePage({
   }
 
   const cleanSummary = toPlainText(article.summary);
+  const audioStoryText = [article.title, cleanSummary, toPlainText(article.body)].filter(Boolean).join('. ');
+
   const authorDisplayName = article.authorName || 'Orpheus Grant-Essilfie';
   const resolvedAuthorSlug =
     article.authorSlug ||
@@ -433,7 +438,9 @@ export default async function ArticlePage({
           </figure>
         )}
 
-        <div className="max-w-none text-geotrexx-black font-serif mt-8">
+        <ArticleAudioPlayer text={audioStoryText} />
+
+        <div className="max-w-none text-geotrexx-black font-serif mt-6">
           {typeof article.body === 'string' ? (
             article.body
               .split(/\n\s*\n/)
@@ -490,6 +497,20 @@ export default async function ArticlePage({
             </div>
           </div>
         </section>
+
+        
+        {/* Bottom Share Bar */}
+        <ShareBar
+          variant="bottom"
+          title={article.title}
+          slug={resolvedParams.slug}
+        />
+
+        {/* Follow on Google & News Tip Cards */}
+        <ArticlePromoCards />
+
+        {/* Comments Section */}
+        <ArticleComments slug={resolvedParams.slug} />
 
         {/* Related Stories */}
         {relatedArticles.length > 0 && (
