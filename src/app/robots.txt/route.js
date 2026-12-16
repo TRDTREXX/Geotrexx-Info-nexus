@@ -8,6 +8,7 @@ Disallow: /consortium/
 Disallow: /api/
 
 Sitemap: https://www.geotrexx.com/sitemap.xml
+Sitemap: https://www.geotrexx.com/news-sitemap.xml
 `;
 
   return new Response(robotsTxt, {
