@@ -111,6 +111,20 @@ export async function generateMetadata({
     title: `${article.title} | GEOTREXX`,
     description: cleanSummary,
     metadataBase: new URL('https://www.geotrexx.com'),
+    alternates: {
+      canonical: `https://www.geotrexx.com/news/${resolvedParams.slug}`,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+        'max-video-preview': -1,
+      },
+    },
     openGraph: {
       title: `${article.title} | GEOTREXX`,
       description: cleanSummary,
