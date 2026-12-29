@@ -1,4 +1,4 @@
-﻿const imageFields = [
+﻿const createImageFields = () => [
   {
     name: 'name',
     title: 'Image Name / Caption',
@@ -26,6 +26,13 @@ const imageOptions = {
   storeOriginalFilename: true,
   accept: 'image/*',
 };
+
+function renderInlineBlock(props) {
+  return props.renderDefault({
+    ...props,
+    renderPreview: () => props.children,
+  });
+}
 
 export default {
   name: 'article',
@@ -66,7 +73,7 @@ export default {
       type: 'image',
       description: 'Featured article image. Add an Image Name for the framed caption bar and SEO URL.',
       options: imageOptions,
-      fields: imageFields,
+      fields: createImageFields(),
     },
 
     // --- MAIN SECTION ---
@@ -230,26 +237,18 @@ export default {
           type: 'image',
           title: 'Single Image',
           options: imageOptions,
-          fields: imageFields,
-          preview: {
-            select: {
-              title: 'name',
-              subtitle: 'attribution',
-              media: 'asset',
-            },
-            prepare({ title, subtitle, media }) {
-              return {
-                title: title || 'Unnamed Image (click to add name)',
-                subtitle: subtitle ? `Photo: ${subtitle}` : 'Single article image',
-                media,
-              };
-            },
+          fields: createImageFields(),
+          components: {
+            block: renderInlineBlock,
           },
         },
         {
           name: 'imageGallery',
           title: 'Photo Gallery (Multiple Images)',
           type: 'object',
+          components: {
+            block: renderInlineBlock,
+          },
           fields: [
             {
               name: 'galleryTitle',
@@ -280,54 +279,19 @@ export default {
                 'Select multiple photos on your device and drop them directly into this box, then click each photo to type its name.',
               options: {
                 layout: 'grid',
+                modal: { type: 'dialog', width: 'auto' },
               },
               of: [
                 {
                   type: 'image',
                   title: 'Photo',
                   options: imageOptions,
-                  fields: imageFields,
-                  preview: {
-                    select: {
-                      title: 'name',
-                      subtitle: 'attribution',
-                      media: 'asset',
-                    },
-                    prepare({ title, subtitle, media }) {
-                      return {
-                        title: title || 'Unnamed Photo',
-                        subtitle: subtitle ? `Photo: ${subtitle}` : 'Click to add image name',
-                        media,
-                      };
-                    },
-                  },
+                  fields: createImageFields(),
                 },
               ],
               validation: (Rule) => Rule.min(1).error('Add at least one image to the gallery.'),
             },
           ],
-          preview: {
-            select: {
-              title: 'galleryTitle',
-              layout: 'layout',
-              images: 'images',
-              firstImage: 'images.0',
-            },
-            prepare({ title, layout, images, firstImage }) {
-              const list = Array.isArray(images) ? images : [];
-              const count = list.length;
-              const names = list.map((img) => img?.name).filter(Boolean);
-              const layoutLabel =
-                layout === 'grid-3' ? '3 Columns' : layout === 'stacked' ? 'Stacked' : '2 Columns';
-              return {
-                title: title || `Photo Gallery (${count} ${count === 1 ? 'image' : 'images'})`,
-                subtitle: names.length
-                  ? `${layoutLabel} | ${names.join(', ')}`
-                  : `${layoutLabel} | Click photos to add names`,
-                media: firstImage,
-              };
-            },
-          },
         },
       ],
     },
