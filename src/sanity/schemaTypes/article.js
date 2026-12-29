@@ -1,23 +1,24 @@
 ﻿const createImageFields = () => [
   {
     name: 'name',
-    title: 'Image Name / Caption',
+    title: 'Caption',
     type: 'string',
     description:
-      'Displays in the framed gray bar beneath the photo and sets the SEO image filename (e.g. Parliament of Ghana).',
+      'Editorial caption displayed below the image and used to build the SEO filename (e.g. Members of Parliament during a plenary sitting in Accra).',
   },
   {
     name: 'attribution',
-    title: 'Photo Credit / Source',
+    title: 'Credit / Source',
     type: 'string',
-    description: 'Optional credit shown on the right of the bar (e.g. GEOTREXX, Reuters, GNA).',
+    description:
+      'Photographer, wire agency, or origin (e.g. GEOTREXX, Reuters, GNA, File photo, Courtesy of Parliament).',
   },
   {
     name: 'alt',
-    title: 'Alt Text (Optional SEO Override)',
+    title: 'Alt Text (Accessibility & SEO)',
     type: 'string',
     description:
-      'Leave blank to use the Image Name automatically, or add a fuller description for Google Images.',
+      'Optional screen-reader and Google Images description. Leave blank to reuse the Caption automatically.',
   },
 ];
 
@@ -71,7 +72,7 @@ export default {
       name: 'mainImage',
       title: 'Main Image',
       type: 'image',
-      description: 'Featured article image. Add an Image Name for the framed caption bar and SEO URL.',
+      description: 'Featured article image. Add a Caption and Credit / Source below for editorial attribution and Google Images SEO.',
       options: imageOptions,
       fields: createImageFields(),
     },

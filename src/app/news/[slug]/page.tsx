@@ -25,16 +25,72 @@ function toPlainText(blocks: any) {
   return '';
 }
 
-function resolveInlineImageUrl(value: any): string | null {
+function getImageLabel(value: any): string {
+  return String(value?.name || value?.imageName || value?.caption || value?.title || '').trim();
+}
+
+function getImageCredit(value: any): string {
+  return String(value?.attribution || value?.credit || value?.source || '').trim();
+}
+
+function formatImageSource(raw?: string): string {
+  const clean = String(raw || '').trim();
+  if (!clean) return '';
+  if (/^(source|credit|photo|image|courtesy|file|via)\b/i.test(clean)) {
+    return clean;
+  }
+  return `Source: ${clean}`;
+}
+
+function applyVanityFilename(rawUrl: string, label?: string, originalFilename?: string): string {
+  try {
+    if (!rawUrl || !rawUrl.includes('cdn.sanity.io/images/')) return rawUrl;
+    const url = new URL(rawUrl);
+    const extMatch = url.pathname.match(/\.([a-zA-Z0-9]+)$/);
+    if (!extMatch) return rawUrl;
+    const ext = extMatch[1].toLowerCase();
+
+    const segments = url.pathname.split('/').filter(Boolean);
+    if (segments.length >= 5) return rawUrl;
+
+    const rawBase = String(
+      label || (originalFilename ? originalFilename.replace(/\.[^.]+$/, '') : '')
+    ).trim();
+    if (!rawBase) return rawUrl;
+
+    const slug = rawBase
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80);
+
+    if (!slug) return rawUrl;
+    url.pathname = url.pathname + '/' + slug + '.' + ext;
+    return url.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
+function resolveInlineImageUrl(value: any, width = 1200): string | null {
   try {
     if (!value) return null;
-    if (typeof value.url === 'string') return value.url;
-    if (typeof value?.asset?.url === 'string') return value.asset.url;
+    const label = getImageLabel(value);
+    const origName = value?.asset?.originalFilename || value?.image?.asset?.originalFilename;
+
     if (value?.asset?._ref || value?.asset?._id || value?.image?.asset) {
       const target = value.image?.asset ? value.image : value;
-      return urlFor(target).width(1200).fit('max').auto('format').quality(85).url();
+      const built = urlFor(target).width(width).fit('max').auto('format').quality(85).url();
+      return applyVanityFilename(built, label, origName);
     }
-    return urlFor(value).width(1200).fit('max').auto('format').quality(85).url();
+    if (typeof value?.asset?.url === 'string') {
+      return applyVanityFilename(value.asset.url, label, origName);
+    }
+    if (typeof value.url === 'string') {
+      return applyVanityFilename(value.url, label, origName);
+    }
+    const fallback = urlFor(value).width(width).fit('max').auto('format').quality(85).url();
+    return applyVanityFilename(fallback, label, origName);
   } catch (err) {
     console.error('Inline image resolution error:', err);
     return null;
@@ -56,12 +112,22 @@ const query = `*[_type in ["article", "post"] && slug.current == $slug][0]{
   "authorImage": author->image,
   "authorBio": author->bio,
   "authorRole": coalesce(author->role, author->title),
-  mainImage,
+  mainImage{
+    ...,
+    asset->
+  },
   body[]{
     ...,
     _type == "image" => {
       ...,
       asset->
+    },
+    _type in ["imageGallery", "gallery", "multiImage"] => {
+      ...,
+      images[]{
+        ...,
+        asset->
+      }
     }
   }
 }`;
@@ -149,39 +215,111 @@ export async function generateMetadata({
   };
 }
 
-function InlineImageRenderer({ value }: { value: any }) {
-  const imgUrl = resolveInlineImageUrl(value);
-  if (!imgUrl) return null;
-
-  const caption = value?.caption || value?.title || '';
-  const attribution = value?.attribution || value?.credit || value?.source || '';
-  const altText = value?.alt || caption || 'GEOTREXX report image';
+function EditorialArticleImage({
+  src,
+  alt,
+  label,
+  credit,
+  eager = false,
+  compact = false,
+}: {
+  src: string;
+  alt: string;
+  label?: string;
+  credit?: string;
+  eager?: boolean;
+  compact?: boolean;
+}) {
+  const formattedSource = formatImageSource(credit);
 
   return (
-    <figure className="my-8 mx-auto max-w-2xl clear-both">
-      <div className="w-full border border-geotrexx-black bg-gray-50 overflow-hidden flex justify-center">
+    <figure className="w-full m-0">
+      <div className="w-full bg-gray-50 overflow-hidden flex justify-center">
         <img
-          src={imgUrl}
-          alt={altText}
-          loading="lazy"
-          className="w-full h-auto max-h-[540px] object-contain block"
+          src={src}
+          alt={alt}
+          loading={eager ? 'eager' : 'lazy'}
+          className={
+            compact
+              ? 'w-full h-56 sm:h-64 object-cover block'
+              : 'w-full h-auto max-h-[580px] object-contain block'
+          }
         />
       </div>
-      {(caption || attribution) && (
-        <figcaption className="mt-2.5 text-left border-l-2 border-[#C8102E] pl-3">
-          {caption && (
-            <p className="text-sm text-gray-800 leading-snug font-serif">
-              {caption}
-            </p>
+      {(label || formattedSource) && (
+        <figcaption className="pt-2.5 pb-2 border-b border-gray-200 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-x-4 gap-y-1">
+          {label && (
+            <span className="text-[13px] sm:text-sm font-sans font-normal text-[#374151] leading-snug">
+              {label}
+            </span>
           )}
-          {attribution && (
-            <span className="inline-block mt-1 text-[10px] font-semibold uppercase tracking-widest text-gray-500 font-mono">
-              Photo: {attribution}
+          {formattedSource && (
+            <span className="text-[11px] sm:text-xs font-sans font-normal text-[#6B7280] sm:text-right shrink-0">
+              {formattedSource}
             </span>
           )}
         </figcaption>
       )}
     </figure>
+  );
+}
+
+function InlineImageRenderer({ value }: { value: any }) {
+  const imgUrl = resolveInlineImageUrl(value, 1200);
+  if (!imgUrl) return null;
+
+  const label = getImageLabel(value);
+  const credit = getImageCredit(value);
+  const altText = value?.alt || label || 'GEOTREXX report image';
+
+  return (
+    <div className="my-8 mx-auto max-w-3xl clear-both">
+      <EditorialArticleImage src={imgUrl} alt={altText} label={label} credit={credit} />
+    </div>
+  );
+}
+
+function ImageGalleryRenderer({ value }: { value: any }) {
+  const items = Array.isArray(value?.images) ? value.images : [];
+  if (items.length === 0) return null;
+
+  const layout = value?.layout || (items.length === 1 ? 'stacked' : 'grid-2');
+  const gridClass =
+    layout === 'stacked'
+      ? 'flex flex-col gap-6'
+      : layout === 'grid-3'
+      ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4'
+      : 'grid grid-cols-1 sm:grid-cols-2 gap-4';
+
+  const isCompactGrid = layout !== 'stacked' && items.length > 1;
+
+  return (
+    <section aria-label={value?.galleryTitle || 'Photo Gallery'} className="my-8 clear-both">
+      {value?.galleryTitle && (
+        <h3 className="text-xs font-sans font-bold uppercase tracking-wider text-[#C8102E] mb-3">
+          {value.galleryTitle}
+        </h3>
+      )}
+      <div className={gridClass}>
+        {items.map((img: any, idx: number) => {
+          const imgUrl = resolveInlineImageUrl(img, isCompactGrid ? 900 : 1200);
+          if (!imgUrl) return null;
+          const label = getImageLabel(img);
+          const credit = getImageCredit(img);
+          const altText = img?.alt || label || value?.galleryTitle || 'GEOTREXX report photo';
+          return (
+            <EditorialArticleImage
+              key={img?._key || idx}
+              src={imgUrl}
+              alt={altText}
+              label={label}
+              credit={credit}
+              compact={isCompactGrid}
+            />
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -191,6 +329,9 @@ const ptComponents = {
     customImage: InlineImageRenderer,
     blockImage: InlineImageRenderer,
     inlineImage: InlineImageRenderer,
+    imageGallery: ImageGalleryRenderer,
+    gallery: ImageGalleryRenderer,
+    multiImage: ImageGalleryRenderer,
   },
   block: {
     normal: ({ children }: any) => (
@@ -348,8 +489,15 @@ export default async function ArticlePage({
     ? urlFor(article.authorImage).width(160).height(160).fit('crop').auto('format').url()
     : undefined;
 
+  const mainImageLabel = getImageLabel(article.mainImage);
+  const mainImageCredit = getImageCredit(article.mainImage);
+  const mainImageAlt = article.mainImage?.alt || mainImageLabel || article.title;
   const mainImageUrl = article.mainImage
-    ? urlFor(article.mainImage).width(1400).fit('max').auto('format').quality(90).url()
+    ? applyVanityFilename(
+        urlFor(article.mainImage).width(1400).fit('max').auto('format').quality(90).url(),
+        mainImageLabel || article.title,
+        article.mainImage?.asset?.originalFilename
+      )
     : null;
 
   const exactDate =
@@ -441,15 +589,15 @@ export default async function ArticlePage({
         />
 
         {mainImageUrl && (
-          <figure className="my-8 w-full">
-            <div className="w-full border border-geotrexx-black bg-white overflow-hidden">
-              <img
-                src={mainImageUrl}
-                alt={article.title}
-                className="w-full h-auto block mx-auto"
-              />
-            </div>
-          </figure>
+          <div className="my-8 w-full">
+            <EditorialArticleImage
+              src={mainImageUrl}
+              alt={mainImageAlt}
+              label={mainImageLabel}
+              credit={mainImageCredit}
+              eager
+            />
+          </div>
         )}
 
         <ArticleAudioPlayer text={audioStoryText} />
