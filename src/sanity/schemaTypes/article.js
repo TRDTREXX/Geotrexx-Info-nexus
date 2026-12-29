@@ -1,3 +1,32 @@
+﻿const imageFields = [
+  {
+    name: 'name',
+    title: 'Image Name / Caption',
+    type: 'string',
+    description:
+      'Displays in the framed gray bar beneath the photo and sets the SEO image filename (e.g. Parliament of Ghana).',
+  },
+  {
+    name: 'attribution',
+    title: 'Photo Credit / Source',
+    type: 'string',
+    description: 'Optional credit shown on the right of the bar (e.g. GEOTREXX, Reuters, GNA).',
+  },
+  {
+    name: 'alt',
+    title: 'Alt Text (Optional SEO Override)',
+    type: 'string',
+    description:
+      'Leave blank to use the Image Name automatically, or add a fuller description for Google Images.',
+  },
+];
+
+const imageOptions = {
+  hotspot: true,
+  storeOriginalFilename: true,
+  accept: 'image/*',
+};
+
 export default {
   name: 'article',
   title: 'Article',
@@ -33,13 +62,13 @@ export default {
     },
     {
       name: 'mainImage',
-      title: 'Main image',
+      title: 'Main Image',
       type: 'image',
-      options: {
-        hotspot: true,
-      },
+      description: 'Featured article image. Add an Image Name for the framed caption bar and SEO URL.',
+      options: imageOptions,
+      fields: imageFields,
     },
-    
+
     // --- MAIN SECTION ---
     {
       name: 'category',
@@ -59,7 +88,7 @@ export default {
         layout: 'dropdown',
       },
     },
-    
+
     // --- DYNAMIC SUBSECTIONS ---
     {
       name: 'subGhana',
@@ -185,7 +214,7 @@ export default {
         ],
       },
     },
-    
+
     {
       name: 'publishedAt',
       title: 'Published at',
@@ -197,7 +226,109 @@ export default {
       type: 'array',
       of: [
         { type: 'block' },
-        { type: 'image' }
+        {
+          type: 'image',
+          title: 'Single Image',
+          options: imageOptions,
+          fields: imageFields,
+          preview: {
+            select: {
+              title: 'name',
+              subtitle: 'attribution',
+              media: 'asset',
+            },
+            prepare({ title, subtitle, media }) {
+              return {
+                title: title || 'Unnamed Image (click to add name)',
+                subtitle: subtitle ? `Photo: ${subtitle}` : 'Single article image',
+                media,
+              };
+            },
+          },
+        },
+        {
+          name: 'imageGallery',
+          title: 'Photo Gallery (Multiple Images)',
+          type: 'object',
+          fields: [
+            {
+              name: 'galleryTitle',
+              title: 'Gallery Heading (Optional)',
+              type: 'string',
+              description: 'Optional label displayed above the photo grid.',
+            },
+            {
+              name: 'layout',
+              title: 'Display Layout',
+              type: 'string',
+              initialValue: 'grid-2',
+              options: {
+                list: [
+                  { title: '2 Columns', value: 'grid-2' },
+                  { title: '3 Columns', value: 'grid-3' },
+                  { title: 'Stacked (Full Width)', value: 'stacked' },
+                ],
+                layout: 'radio',
+                direction: 'horizontal',
+              },
+            },
+            {
+              name: 'images',
+              title: 'Photos (Drag & Drop Multiple Files Here)',
+              type: 'array',
+              description:
+                'Select multiple photos on your device and drop them directly into this box, then click each photo to type its name.',
+              options: {
+                layout: 'grid',
+              },
+              of: [
+                {
+                  type: 'image',
+                  title: 'Photo',
+                  options: imageOptions,
+                  fields: imageFields,
+                  preview: {
+                    select: {
+                      title: 'name',
+                      subtitle: 'attribution',
+                      media: 'asset',
+                    },
+                    prepare({ title, subtitle, media }) {
+                      return {
+                        title: title || 'Unnamed Photo',
+                        subtitle: subtitle ? `Photo: ${subtitle}` : 'Click to add image name',
+                        media,
+                      };
+                    },
+                  },
+                },
+              ],
+              validation: (Rule) => Rule.min(1).error('Add at least one image to the gallery.'),
+            },
+          ],
+          preview: {
+            select: {
+              title: 'galleryTitle',
+              layout: 'layout',
+              images: 'images',
+              firstImage: 'images.0',
+            },
+            prepare({ title, layout, images, firstImage }) {
+              const list = Array.isArray(images) ? images : [];
+              const count = list.length;
+              const names = list.map((img) => img?.name).filter(Boolean);
+              const layoutLabel =
+                layout === 'grid-3' ? '3 Columns' : layout === 'stacked' ? 'Stacked' : '2 Columns';
+              return {
+                title: title || `Photo Gallery (${count} ${count === 1 ? 'image' : 'images'})`,
+                subtitle: names.length
+                  ? `${layoutLabel} | ${names.join(', ')}`
+                  : `${layoutLabel} | Click photos to add names`,
+                media: firstImage,
+              };
+            },
+          },
+        },
       ],
     },
 
@@ -213,7 +344,7 @@ export default {
       name: 'editorialCategory',
       title: 'Legacy Editorial Category',
       type: 'reference',
-      to: [{ type: 'author' }], 
+      to: [{ type: 'author' }],
       weak: true,
       hidden: () => true,
     },
@@ -224,4 +355,4 @@ export default {
       hidden: () => true,
     },
   ],
-}
+};
