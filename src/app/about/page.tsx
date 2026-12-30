@@ -167,14 +167,14 @@ export default function AboutPage() {
               href="tel:+233509887878"
               className="text-lg font-bold text-neutral-900 hover:text-red-600 underline"
             >
-              0509887878
+              +233 53 553 1860 / +233 50 988 7878
             </a>
           </div>
         </div>
         <p className="text-sm text-neutral-600 pt-2">
           Website:{' '}
           <Link href="/" className="text-red-600 font-semibold underline">
-            https://geotrexx.com
+            https://www.geotrexx.com
           </Link>
         </p>
       </section>

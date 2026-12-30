@@ -157,6 +157,14 @@ export default async function RootLayout({
 
   return (
     <html lang="en" className={`${publicSans.variable} ${merriweather.variable} ${jetbrainsMono.variable} bg-white`}>
+      <head>
+        <meta name="google-adsense-account" content="ca-pub-6716191654210557" />
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6716191654210557"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className="font-sans bg-white text-geotrexx-black antialiased min-h-screen flex flex-col">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: "{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"WebSite\",\"@id\":\"https://www.geotrexx.com/#website\",\"url\":\"https://www.geotrexx.com/\",\"name\":\"GEOTREXX\",\"alternateName\":[\"GEOTREXX Info Nexus\",\"geotrexx.com\"],\"publisher\":{\"@id\":\"https://www.geotrexx.com/#organization\"}},{\"@type\":\"NewsMediaOrganization\",\"@id\":\"https://www.geotrexx.com/#organization\",\"name\":\"GEOTREXX\",\"url\":\"https://www.geotrexx.com\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"https://www.geotrexx.com/geotrexx-logo.png\"},\"publishingPrinciples\":\"https://www.geotrexx.com/editorial-guidelines\",\"sameAs\":[\"https://www.facebook.com/Geotrexx1\",\"https://www.facebook.com/Granite.WebGad\",\"https://www.tiktok.com/@nexus_news_?is_from_webapp=1&sender_device=pc\",\"https://whatsapp.com/channel/0029Vb8pufeI7BeGrtBtUU0c\"]}]}" }} />
         <script

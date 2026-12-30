@@ -43,7 +43,7 @@ export default function ContactPage() {
             <span className="text-[10px] font-bold uppercase text-geotrexx-crimson block mb-1">
               Direct Telephone & WhatsApp Desk
             </span>
-            <p className="text-sm font-bold text-geotrexx-black mb-2">+233 53 553 1860</p>
+            <p className="text-sm font-bold text-geotrexx-black mb-2">+233 53 553 1860 / +233 50 988 7878</p>
             <p className="text-[11px] text-gray-600">
               Monday - Saturday, 08:00 - 18:00 GMT (Accra).
             </p>
